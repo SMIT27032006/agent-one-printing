@@ -1,0 +1,159 @@
+@layer themes {
+  /* Unified Premium Dark Theme — Deep Obsidian Charcoal + Emerald & Teal */
+  [data-theme='dark'] {
+    color-scheme: dark;
+
+    /* Primary Brand — Emerald Green & Teal Accent System */
+    --color-brand-primary: #10B981;
+    --color-brand-primary-hover: #059669;
+    --color-brand-primary-active: #047857;
+    --color-brand-primary-text: #04130D;
+    --color-brand-accent: #2DD4BF;
+    --color-brand-subtle-bg: rgba(16, 185, 129, 0.12);
+    --color-brand-subtle-border: rgba(52, 211, 153, 0.28);
+    --color-brand-subtle-text: #6EE7B7;
+    --color-brand-link: #34D399;
+    --color-brand-link-hover: #6EE7B7;
+    --color-brand-glow: rgba(16, 185, 129, 0.24);
+    --color-teal-glow: rgba(45, 212, 191, 0.18);
+
+    /* Secondary */
+    --color-secondary: #CBD5D1;
+    --color-secondary-hover: #F1F5F3;
+    --color-secondary-subtle-bg: rgba(148, 163, 158, 0.10);
+    --color-secondary-subtle-border: rgba(255, 255, 255, 0.12);
+    --color-secondary-text: #080B0A;
+
+    /* Deep Charcoal / Near-Black Surface Stepping */
+    --color-bg-canvas: #080B0A;
+    --color-bg-sidebar: #0B100E;
+    --color-bg-topbar: rgba(10, 14, 12, 0.86);
+    --color-bg-surface: #101614;
+    --color-bg-subtle: #141D1A;
+    --color-bg-hover: #1A2521;
+    --color-bg-active: #1F2D28;
+    --color-bg-elevated: #16201D;
+    --color-bg-input: #0C1210;
+    --color-bg-input-disabled: #131B18;
+    --color-bg-backdrop: rgba(3, 6, 5, 0.78);
+
+    /* Typography Colours (High AA/AAA Contrast) */
+    --color-text-primary: #F2F7F5;
+    --color-text-secondary: #B4C2BC;
+    --color-text-muted: #84968F;
+    --color-text-disabled: #556660;
+    --color-text-placeholder: #6B7E77;
+    --color-text-inverse: #06110D;
+
+    /* Crisp Hairline Borders & Dividers */
+    --color-border-subtle: rgba(255, 255, 255, 0.08);
+    --color-border-default: rgba(255, 255, 255, 0.13);
+    --color-border-strong: rgba(52, 211, 153, 0.34);
+    --color-border-divider: rgba(255, 255, 255, 0.07);
+    --color-border-focus: #34D399;
+
+    /* Focus Ring */
+    --focus-ring-color: rgba(16, 185, 129, 0.35);
+    --focus-ring: 0 0 0 3px var(--focus-ring-color);
+
+    /* Semantic States */
+    --color-success-fg: #6EE7B7;
+    --color-success-bg: rgba(16, 185, 129, 0.12);
+    --color-success-border: rgba(52, 211, 153, 0.28);
+    --color-success-dot: #34D399;
+    --color-success-solid: #059669;
+
+    --color-warning-fg: #FCD34D;
+    --color-warning-bg: rgba(245, 158, 11, 0.12);
+    --color-warning-border: rgba(251, 191, 36, 0.28);
+    --color-warning-dot: #FBBF24;
+    --color-warning-solid: #B45309;
+
+    --color-error-fg: #FCA5A5;
+    --color-error-bg: rgba(239, 68, 68, 0.12);
+    --color-error-border: rgba(248, 113, 113, 0.28);
+    --color-error-dot: #F87171;
+    --color-error-solid: #DC2626;
+    --color-error-solid-hover: #B91C1C;
+
+    --color-info-fg: #5EEAD4;
+    --color-info-bg: rgba(20, 184, 166, 0.12);
+    --color-info-border: rgba(45, 212, 191, 0.28);
+    --color-info-dot: #2DD4BF;
+    --color-info-solid: #0D9488;
+
+    /* Neutral Status */
+    --color-neutral-fg: #C5D1CC;
+    --color-neutral-bg: rgba(148, 163, 158, 0.10);
+    --color-neutral-border: rgba(255, 255, 255, 0.12);
+    --color-neutral-dot: #84968F;
+
+    /* Printer Status Tokens */
+    --status-printer-online-fg: var(--color-success-fg);
+    --status-printer-online-bg: var(--color-success-bg);
+    --status-printer-online-border: var(--color-success-border);
+    --status-printer-online-dot: var(--color-success-dot);
+
+    --status-printer-offline-fg: var(--color-neutral-fg);
+    --status-printer-offline-bg: var(--color-neutral-bg);
+    --status-printer-offline-border: var(--color-neutral-border);
+    --status-printer-offline-dot: #84968F;
+
+    --status-printer-busy-fg: var(--color-warning-fg);
+    --status-printer-busy-bg: var(--color-warning-bg);
+    --status-printer-busy-border: var(--color-warning-border);
+    --status-printer-busy-dot: var(--color-warning-dot);
+
+    --status-printer-error-fg: var(--color-error-fg);
+    --status-printer-error-bg: var(--color-error-bg);
+    --status-printer-error-border: var(--color-error-border);
+    --status-printer-error-dot: var(--color-error-dot);
+
+    /* Print Job Lifecycle Tokens */
+    --status-job-uploaded-fg: #C5D1CC;
+    --status-job-uploaded-bg: rgba(148, 163, 158, 0.10);
+    --status-job-uploaded-border: rgba(255, 255, 255, 0.12);
+    --status-job-uploaded-dot: #94A39E;
+
+    --status-job-payment-pending-fg: #FCD34D;
+    --status-job-payment-pending-bg: rgba(245, 158, 11, 0.12);
+    --status-job-payment-pending-border: rgba(251, 191, 36, 0.28);
+    --status-job-payment-pending-dot: #FBBF24;
+
+    --status-job-paid-fg: #5EEAD4;
+    --status-job-paid-bg: rgba(20, 184, 166, 0.13);
+    --status-job-paid-border: rgba(45, 212, 191, 0.30);
+    --status-job-paid-dot: #2DD4BF;
+
+    --status-job-queued-fg: #5EEAD4;
+    --status-job-queued-bg: rgba(20, 184, 166, 0.12);
+    --status-job-queued-border: rgba(45, 212, 191, 0.26);
+    --status-job-queued-dot: #2DD4BF;
+
+    --status-job-printing-fg: #6EE7B7;
+    --status-job-printing-bg: rgba(16, 185, 129, 0.16);
+    --status-job-printing-border: rgba(52, 211, 153, 0.36);
+    --status-job-printing-dot: #34D399;
+
+    --status-job-completed-fg: #6EE7B7;
+    --status-job-completed-bg: rgba(16, 185, 129, 0.14);
+    --status-job-completed-border: rgba(52, 211, 153, 0.32);
+    --status-job-completed-dot: #10B981;
+
+    --status-job-failed-fg: #FCA5A5;
+    --status-job-failed-bg: rgba(239, 68, 68, 0.13);
+    --status-job-failed-border: rgba(248, 113, 113, 0.30);
+    --status-job-failed-dot: #F87171;
+
+    /* Skeleton Loader */
+    --color-skeleton-base: #141D1A;
+    --color-skeleton-highlight: #1E2C27;
+
+    /* Soft Elevated Shadows + Subtle Emerald Glow */
+    --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.36);
+    --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    --shadow-lg: 0 22px 54px rgba(0, 0, 0, 0.62), 0 0 0 1px rgba(52, 211, 153, 0.12);
+    --shadow-glow: 0 0 24px rgba(16, 185, 129, 0.24), 0 4px 14px rgba(0, 0, 0, 0.4);
+  }
+}

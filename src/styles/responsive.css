@@ -1,0 +1,660 @@
+/* ==========================================================================
+ * AGENT ONE — COMPLETE MOBILE-FIRST RESPONSIVE SYSTEM
+ * Supports 320px small phones through 1920px+ large displays while keeping
+ * sticky headers/sidebars, safe-area insets, >= 44px touch targets, and the
+ * unified dark obsidian charcoal + emerald/teal SaaS aesthetic.
+ * ========================================================================== */
+
+/* ── Global Viewport & Overflow Safeguards (clip preserves position: sticky) ─ */
+
+html,
+body,
+.hp-page,
+.up-page {
+  overflow-x: clip;
+  max-width: 100%;
+}
+
+/* Safe-area aware fluid container padding */
+.ds-container,
+.ds-container-admin {
+  width: 100%;
+  padding-inline:
+    max(clamp(0.875rem, 3.2vw, 1.5rem), env(safe-area-inset-left))
+    max(clamp(0.875rem, 3.2vw, 1.5rem), env(safe-area-inset-right));
+}
+
+/* Safe-area aware sticky top headers */
+.hp-header,
+.up-header {
+  padding-top: env(safe-area-inset-top);
+}
+
+.hp-nav-inner,
+.up-header-inner {
+  min-height: var(--topbar-height);
+  height: auto;
+  padding-block: 0.5rem;
+  gap: clamp(0.5rem, 2vw, 1.5rem);
+}
+
+/* Safe-area aware footer bottom spacing */
+.hp-footer {
+  padding-bottom: max(var(--space-8), calc(var(--space-6) + env(safe-area-inset-bottom)));
+}
+
+/* Safe-area aware main bottom padding */
+.up-main {
+  padding-block: clamp(1.25rem, 3vw, 2.25rem)
+    max(clamp(2.5rem, 5vw, 4rem), calc(2rem + env(safe-area-inset-bottom)));
+}
+
+/* Prevent flex/grid children from forcing horizontal overflow */
+.hp-hero-grid > *,
+.hp-steps-grid > *,
+.hp-features-top > *,
+.hp-features-bottom > *,
+.hp-footer-grid > *,
+.up-workspace > *,
+.up-config-column > *,
+.rv-spec-grid > *,
+.rv-meta-grid > *,
+.rv-geometry-grid > *,
+.qt-metrics-grid > *,
+.qt-details-grid > * {
+  min-width: 0;
+}
+
+/* ── Fluid Typography Scales ─────────────────────────────────────────────── */
+
+.hp-hero-title {
+  font-size: clamp(1.85rem, 5.2vw, 3rem);
+  line-height: 1.12;
+  overflow-wrap: break-word;
+}
+
+.hp-hero-copy {
+  font-size: clamp(0.95rem, 1.8vw, 1.0625rem);
+  line-height: 1.65;
+}
+
+.hp-section-title,
+.up-page-title {
+  font-size: clamp(1.375rem, 3.2vw, 1.875rem);
+  line-height: 1.24;
+  overflow-wrap: break-word;
+}
+
+.hp-section-subtitle,
+.up-page-subtitle {
+  font-size: clamp(0.925rem, 1.7vw, 1rem);
+}
+
+.hp-section {
+  padding-block: clamp(2.5rem, 6vw, 4.5rem);
+}
+
+.hp-hero {
+  padding-block: clamp(2.25rem, 6vw, 4.75rem);
+}
+
+.hp-pricing-formula,
+.hp-pricing-formula .ds-mono,
+.rv-doc-name,
+.qt-recent-id,
+.up-summary-value,
+.ds-card-title,
+.ds-card-description {
+  overflow-wrap: anywhere;
+}
+
+.up-file-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Fluid Hero Print Schematic */
+.hp-visual-frame {
+  width: 100%;
+  max-width: 34rem;
+  margin-inline: auto;
+  padding: clamp(1rem, 3vw, 1.5rem);
+}
+
+.hp-sheet-stage {
+  min-height: clamp(15rem, 48vw, 21rem);
+}
+
+.hp-sheet-back,
+.hp-sheet-mid,
+.hp-sheet-front {
+  width: min(14.5rem, 66vw);
+  height: auto;
+  aspect-ratio: 14.5 / 18.5;
+}
+
+.hp-sheet-front {
+  padding: clamp(0.875rem, 3vw, 1.25rem);
+}
+
+.hp-visual-header {
+  flex-wrap: wrap;
+}
+
+/* Cards fluid padding */
+.ds-card-header,
+.ds-card-body {
+  padding: clamp(0.95rem, 2.5vw, 1.35rem) clamp(1rem, 3vw, 1.5rem);
+}
+
+/* Badges wrap gracefully inside ultra-narrow cards */
+.ds-badge {
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+  line-height: 1.3;
+}
+
+/* Control groups wrap gracefully */
+.up-control-label-row,
+.rv-pricing-row,
+.rv-pricing-total-row,
+.hp-pricing-footnote,
+.qt-status-header,
+.qt-timestamps-row {
+  flex-wrap: wrap;
+}
+
+/* Summary rows wrap cleanly on narrow viewports */
+.up-summary-row {
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+}
+
+.up-summary-value {
+  white-space: normal;
+  text-align: right;
+  margin-left: auto;
+}
+
+/* Tracking ID & metrics fluid scaling */
+.qt-layout {
+  width: 100%;
+  max-width: 58rem;
+  margin-inline: 0;
+}
+
+.qt-recent-id {
+  font-size: clamp(0.75rem, 2.9vw, 0.875rem);
+  word-break: break-all;
+}
+
+.qt-metric-value {
+  font-size: clamp(1rem, 2.6vw, 1.25rem);
+  overflow-wrap: anywhere;
+}
+
+.qt-header-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.ds-price-total-amount {
+  font-size: clamp(1.25rem, 3.8vw, 1.5rem);
+}
+
+/* Alerts keep icons aligned and text wrapping */
+.ds-alert {
+  flex-wrap: nowrap;
+  overflow-wrap: anywhere;
+}
+
+.ds-alert > div,
+.ds-alert > p {
+  min-width: 0;
+  flex: 1;
+}
+
+/* Responsive toast region respects safe areas */
+.ds-toast-region {
+  inset-block-end: max(var(--space-4), env(safe-area-inset-bottom));
+  inset-inline-end: max(var(--space-4), env(safe-area-inset-right));
+  width: calc(100% - 2rem - env(safe-area-inset-left) - env(safe-area-inset-right));
+  max-width: 24rem;
+}
+
+/* ── Tablet & Mobile Touch Targets (>= 44px) + Anti-Zoom Inputs ──────────── */
+
+@media (max-width: 900px), (pointer: coarse) {
+  .ds-btn,
+  .ds-btn-sm,
+  .ds-btn-lg,
+  .ds-input,
+  .ds-input-sm,
+  .ds-select,
+  .ds-select-sm,
+  .ds-stepper,
+  .ds-stepper-btn,
+  .ds-option-card,
+  .hp-mobile-nav-link,
+  .hp-footer-link,
+  .hp-brand,
+  .up-brand-btn {
+    min-height: 44px;
+  }
+
+  .ds-btn-icon,
+  .ds-btn-icon.ds-btn-sm,
+  .ds-stepper-btn {
+    min-width: 44px;
+  }
+
+  .ds-btn-sm {
+    padding-inline: 0.875rem;
+  }
+
+  .ds-check {
+    min-height: 44px;
+    padding-block: 0.25rem;
+  }
+
+  .ds-check input[type='checkbox'],
+  .ds-check input[type='radio'] {
+    width: 1.125rem;
+    height: 1.125rem;
+    flex-shrink: 0;
+  }
+
+  .hp-footer-list {
+    gap: 0.125rem;
+  }
+
+  .hp-footer-link {
+    display: inline-flex;
+    align-items: center;
+    min-width: 48px;
+  }
+
+  /* Prevent iOS Safari auto-zoom on input focus */
+  .ds-input,
+  .ds-input-sm,
+  .ds-select,
+  .ds-select-sm,
+  .ds-textarea,
+  .ds-stepper-value {
+    font-size: 1rem;
+  }
+
+  .ds-stepper-value {
+    width: 4rem;
+  }
+
+  /* Smooth mobile menu drawer scrolling when viewport is short */
+  .hp-mobile-drawer {
+    max-height: calc(100dvh - var(--topbar-height) - env(safe-area-inset-top));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-inline:
+      max(clamp(0.875rem, 3.2vw, 1.5rem), env(safe-area-inset-left))
+      max(clamp(0.875rem, 3.2vw, 1.5rem), env(safe-area-inset-right));
+    padding-bottom: max(var(--space-5), calc(var(--space-4) + env(safe-area-inset-bottom)));
+  }
+
+  .qt-notif-item,
+  .qt-recent-row {
+    min-height: 48px;
+  }
+}
+
+/* ── Large Screens (1601px+) ─────────────────────────────────────────────── */
+
+@media (min-width: 1601px) {
+  :root {
+    --container-max-width: 82rem; /* 1312px — spacious yet readable */
+  }
+
+  .hp-hero {
+    padding-block: 5.5rem;
+  }
+
+  .hp-section {
+    padding-block: 5rem;
+  }
+
+  .qt-layout {
+    max-width: 62rem;
+  }
+}
+
+/* ── Desktops (1201px–1600px) ────────────────────────────────────────────── */
+
+@media (min-width: 1201px) and (max-width: 1600px) {
+  .up-workspace {
+    grid-template-columns: minmax(0, 1.4fr) minmax(21rem, 0.8fr);
+    gap: var(--space-8);
+  }
+}
+
+/* ── Small Laptops (901px–1200px) ────────────────────────────────────────── */
+
+@media (max-width: 1200px) {
+  .hp-hero-grid {
+    gap: var(--space-8);
+  }
+
+  .up-workspace {
+    gap: var(--space-5);
+  }
+}
+
+@media (min-width: 901px) and (max-width: 1024px) {
+  .up-workspace {
+    grid-template-columns: minmax(0, 1.2fr) minmax(18rem, 0.85fr);
+  }
+}
+
+/* ── Tablets (601px–900px) ───────────────────────────────────────────────── */
+
+@media (max-width: 900px) {
+  .up-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .up-summary-column {
+    position: static;
+  }
+
+  .hp-hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-8);
+  }
+
+  .hp-steps-grid,
+  .hp-features-top,
+  .hp-features-bottom {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hp-footer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-8);
+  }
+
+  .qt-metrics-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .hp-pricing-desktop {
+    display: none;
+  }
+
+  .hp-pricing-mobile-list {
+    display: flex;
+  }
+}
+
+/* ── Large Phones (431px–600px) & Smaller ────────────────────────────────── */
+
+@media (max-width: 600px) {
+  .hp-steps-grid,
+  .hp-features-top,
+  .hp-features-bottom,
+  .hp-footer-grid,
+  .hp-spec-strip,
+  .qt-metrics-grid,
+  .qt-details-grid,
+  .rv-meta-grid,
+  .rv-geometry-grid,
+  .rv-spec-grid,
+  .up-config-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hp-hero-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .hp-hero-actions .ds-btn,
+  .hp-pricing-footnote .ds-btn {
+    width: 100%;
+  }
+
+  .hp-hero-meta {
+    gap: var(--space-2) var(--space-3-5);
+  }
+
+  .hp-hero-meta-dot {
+    display: none;
+  }
+
+  .up-dropzone {
+    padding: 1.75rem var(--space-4);
+  }
+
+  .up-dropzone-actions {
+    width: 100%;
+  }
+
+  .up-dropzone-actions .ds-btn {
+    width: 100%;
+    max-width: 16rem;
+  }
+
+  .up-file-row,
+  .rv-doc-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .up-file-actions {
+    width: 100%;
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--color-border-divider);
+  }
+
+  .up-file-actions .ds-btn,
+  .rv-doc-row .ds-btn {
+    flex: 1;
+    width: 100%;
+  }
+
+  .rv-doc-row .ds-badge {
+    align-self: flex-start;
+    width: fit-content;
+  }
+
+  .up-copies-row .ds-stepper {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .up-copies-row .ds-stepper-value {
+    flex: 1;
+    width: auto;
+  }
+
+  .qt-search-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .qt-search-row .ds-btn {
+    width: 100%;
+  }
+
+  .qt-timeline-step {
+    gap: var(--space-3);
+  }
+
+  .qt-recent-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .qt-recent-right {
+    align-items: flex-start;
+  }
+
+  .ds-card-header .ds-btn,
+  .ds-card-header .qt-header-actions {
+    max-width: 100%;
+  }
+
+  .ds-modal-footer {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .ds-modal-footer .ds-btn {
+    width: 100%;
+  }
+}
+
+/* ── Standard Phones (375px–430px) & Small Phones (320px–374px) ──────────── */
+
+@media (max-width: 430px) {
+  #tracking-id-input {
+    padding-inline: 0.6875rem;
+  }
+
+  #tracking-id-input::placeholder {
+    font-size: 0.72rem;
+    letter-spacing: -0.02em;
+  }
+
+  .hp-brand,
+  .up-brand-btn {
+    font-size: 0.9375rem;
+    gap: 0.5rem;
+  }
+
+  .hp-brand-mark {
+    width: 24px;
+    height: 24px;
+  }
+
+  .up-header-inner .ds-btn-sm {
+    padding-inline: 0.6875rem;
+    font-size: 0.8125rem;
+  }
+
+  .ds-card-header {
+    gap: var(--space-2-5);
+  }
+
+  .rv-steps {
+    flex-direction: column;
+    align-items: flex-start;
+    border-radius: 14px;
+    gap: var(--space-2);
+  }
+
+  .rv-step-sep {
+    display: none;
+  }
+
+  .hp-footer-bottom {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1-5);
+  }
+}
+
+@media (max-width: 374px) {
+  .hp-hero-title {
+    font-size: 1.65rem;
+  }
+
+  .hp-brand,
+  .up-brand-btn {
+    font-size: 0.875rem;
+    gap: 0.375rem;
+  }
+
+  .qt-header-actions {
+    gap: 0.25rem;
+  }
+
+  .up-summary-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.125rem;
+  }
+
+  .up-summary-value {
+    text-align: left;
+    margin-left: 0;
+  }
+
+  .up-file-name {
+    white-space: normal;
+  }
+
+  .hp-pricing-mobile-head {
+    flex-wrap: wrap;
+  }
+
+  .hp-pricing-mobile-row {
+    flex-wrap: wrap;
+  }
+}
+
+/* ── Landscape Phones (Short Viewports) ──────────────────────────────────── */
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .hp-hero {
+    padding-block: 1.75rem;
+  }
+
+  .hp-header,
+  .up-header {
+    position: relative;
+  }
+
+  .ds-modal {
+    max-height: calc(100dvh - 1rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+}
+
+/* ── Reduced Motion & Performance ────────────────────────────────────────── */
+
+/* Clean multi-format badge strip inside Upload dropzone */
+.up-format-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.375rem;
+  margin-top: 0.75rem;
+  max-width: 30rem;
+}
+
+.up-format-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1875rem 0.5625rem;
+  border-radius: 9999px;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: #6EE7B7;
+  background: rgba(16, 185, 129, 0.10);
+  border: 1px solid rgba(52, 211, 153, 0.24);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .hp-main,
+  .up-main,
+  .hp-visual-frame,
+  .qt-live-dot[data-live='true'] {
+    animation: none !important;
+  }
+}

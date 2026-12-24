@@ -1,0 +1,82 @@
+@layer components {
+  /* Inline Alerts / Banners */
+  .ds-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--color-neutral-border);
+    background-color: var(--color-neutral-bg);
+    color: var(--color-text-primary);
+    font-size: var(--text-sm);
+    line-height: 1.5;
+  }
+
+  .ds-alert-title {
+    font-weight: var(--font-semibold);
+    margin-bottom: var(--space-0-5);
+  }
+
+  .ds-alert-description {
+    color: var(--color-text-secondary);
+  }
+
+  .ds-alert-info {
+    border-color: var(--color-info-border);
+    background-color: var(--color-info-bg);
+  }
+  .ds-alert-info .ds-alert-title { color: var(--color-info-fg); }
+
+  .ds-alert-success {
+    border-color: var(--color-success-border);
+    background-color: var(--color-success-bg);
+  }
+  .ds-alert-success .ds-alert-title { color: var(--color-success-fg); }
+
+  .ds-alert-warning {
+    border-color: var(--color-warning-border);
+    background-color: var(--color-warning-bg);
+  }
+  .ds-alert-warning .ds-alert-title { color: var(--color-warning-fg); }
+
+  .ds-alert-error {
+    border-color: var(--color-error-border);
+    background-color: var(--color-error-bg);
+  }
+  .ds-alert-error .ds-alert-title { color: var(--color-error-fg); }
+
+  /* Floating Toast Notifications */
+  .ds-toast-region {
+    position: fixed;
+    inset-block-end: var(--space-5);
+    inset-inline-end: var(--space-5);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    max-width: 24rem;
+    width: calc(100% - var(--space-10));
+    z-index: var(--z-toast);
+    pointer-events: none;
+  }
+
+  .ds-toast {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    padding: var(--space-3-5) var(--space-4);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--color-border-subtle);
+    border-inline-start-width: 3px;
+    background-color: var(--color-bg-elevated);
+    box-shadow: var(--shadow-md);
+    font-size: var(--text-sm);
+    pointer-events: auto;
+  }
+
+  .ds-toast-info { border-inline-start-color: var(--color-info-dot); }
+  .ds-toast-success { border-inline-start-color: var(--color-success-dot); }
+  .ds-toast-warning { border-inline-start-color: var(--color-warning-dot); }
+  .ds-toast-error { border-inline-start-color: var(--color-error-dot); }
+}
+

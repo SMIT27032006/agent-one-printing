@@ -1,0 +1,20 @@
+{
+  "environment": "testing",
+  "agent_gateway_url": "https://<YOUR-TEST-PROJECT-REF>.supabase.co/functions/v1/agent-gateway",
+  "printer_name": "Microsoft Print to PDF",
+  "sumatra_pdf_path": "",
+  "poll_interval_seconds": 5,
+  "heartbeat_interval_seconds": 30,
+  "spool_poll_interval_seconds": 2,
+  "spool_timeout_seconds": 300,
+  "temp_dir": "temp_jobs",
+  "log_dir": "logs",
+  "test_output_dir": "test_output",
+  "backup_dir": "backups",
+  "backup_retention_days": 7,
+  "backup_interval_hours": 24,
+  "allow_virtual_test_printer": true,
+  "max_pdf_bytes": 26214400,
+  "credential_service": "AgentOneXeroxPrintAgent-Test",
+  "credential_account": "default_agent"
+}

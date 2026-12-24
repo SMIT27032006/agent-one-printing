@@ -1,0 +1,12 @@
+@layer tokens {
+  :root {
+    /* Consistent icon sizing across all UI surfaces */
+    --icon-xs: 0.875rem;     /* 14px — inline metadata, badges */
+    --icon-sm: 1rem;         /* 16px — buttons, inputs, table actions */
+    --icon-md: 1.25rem;      /* 20px — card headers, alerts, toasts */
+    --icon-lg: 1.5rem;       /* 24px — section headers, modals */
+    --icon-xl: 2rem;         /* 32px — empty state illustrations */
+    --icon-stroke: 1.75;     /* Default crisp outline stroke width */
+  }
+}
+

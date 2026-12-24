@@ -1,0 +1,28 @@
+Third-Party Software Notices — Agent One Windows Print Agent
+==============================================================
+
+1. SumatraPDF (bundled under deps\SumatraPDF\)
+   Files: SumatraPDF.exe, libmupdf.dll
+   License: GNU General Public License v3.0 (GPLv3) — MuPDF AGPLv3/GPLv3 compatible bundle
+   Copyright: Krzysztof Kowalczyk & SumatraPDF contributors
+   Source Code: https://github.com/sumatrapdfreader/sumatrapdf
+   Official Site: https://www.sumatrapdfreader.org/
+   Note: Redistributed unmodified as a separate external executable invoked via
+   command line (`-silent -print-to`). User settings are never bundled.
+
+2. LibreOffice (NOT bundled — detected / installed separately)
+   License: Mozilla Public License 2.0 (MPL 2.0)
+   Official Site & Source: https://www.libreoffice.org/download/
+   Note: Because LibreOffice is ~359 MB installer (~700 MB installed) and receives
+   independent security updates, Agent One auto-detects existing installations
+   or invokes the official offline MSI / WinGet package via
+   scripts\setup_office_support.ps1.
+
+3. Python Dependencies (bundled inside AgentOne.exe _internal\)
+   - Pillow (HPND License) — https://python-pillow.org/
+   - ReportLab (BSD 3-Clause) — https://www.reportlab.com/
+   - pypdf (BSD 3-Clause) — https://github.com/py-pdf/pypdf
+   - httpx (BSD 3-Clause) — https://www.python-httpx.org/
+   - keyring (MIT License) — https://github.com/jaraco/keyring
+   - pywin32 (PSF License) — https://github.com/mhammond/pywin32
+   - certifi (MPL 2.0) — https://github.com/certifi/python-certifi

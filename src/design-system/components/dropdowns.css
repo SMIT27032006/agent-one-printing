@@ -1,0 +1,84 @@
+@layer components {
+  /* Native select appearance polish */
+  .ds-select {
+    appearance: none;
+    padding-inline-end: var(--space-8);
+    background-image: linear-gradient(45deg, transparent 50%, var(--color-text-muted) 50%),
+      linear-gradient(135deg, var(--color-text-muted) 50%, transparent 50%);
+    background-position: calc(100% - 16px) 52%, calc(100% - 11px) 52%;
+    background-size: 5px 5px, 5px 5px;
+    background-repeat: no-repeat;
+    cursor: pointer;
+  }
+
+  .ds-select:disabled {
+    cursor: not-allowed;
+  }
+
+  /* Custom dropdown menu container */
+  .ds-menu {
+    min-width: 11.5rem;
+    padding: var(--space-1);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--color-border-subtle);
+    background-color: var(--color-bg-elevated);
+    box-shadow: var(--shadow-md);
+    z-index: var(--z-dropdown);
+  }
+
+  .ds-menu-label {
+    padding: var(--space-1-5) var(--space-2-5);
+    font-size: var(--text-2xs);
+    font-weight: var(--font-semibold);
+    letter-spacing: var(--tracking-wider);
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+  }
+
+  .ds-menu-item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    width: 100%;
+    padding: var(--space-2) var(--space-2-5);
+    border-radius: var(--radius-md);
+    font-size: var(--text-sm);
+    font-weight: var(--font-medium);
+    color: var(--color-text-primary);
+    text-align: left;
+    transition: var(--transition-colors);
+  }
+
+  .ds-menu-item:hover,
+  .ds-menu-item:focus-visible {
+    background-color: var(--color-bg-hover);
+    outline: none;
+  }
+
+  .ds-menu-item[aria-selected='true'],
+  .ds-menu-item[data-active='true'] {
+    background-color: var(--color-brand-subtle-bg);
+    color: var(--color-brand-subtle-text);
+  }
+
+  .ds-menu-item[data-destructive='true'] {
+    color: var(--color-error-fg);
+  }
+
+  .ds-menu-item[data-destructive='true']:hover {
+    background-color: var(--color-error-bg);
+  }
+
+  .ds-menu-item:disabled {
+    color: var(--color-text-disabled);
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+
+  .ds-menu-divider {
+    height: 1px;
+    margin-block: var(--space-1);
+    background-color: var(--color-border-divider);
+  }
+}
+

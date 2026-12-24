@@ -1,0 +1,15 @@
+@layer tokens {
+  :root {
+    /* Predictable stacking order */
+    --z-base: 0;
+    --z-sticky: 100;
+    --z-header: 200;
+    --z-dropdown: 300;
+    --z-popover: 400;
+    --z-modal-backdrop: 500;
+    --z-modal: 510;
+    --z-toast: 600;
+    --z-tooltip: 700;
+  }
+}
+

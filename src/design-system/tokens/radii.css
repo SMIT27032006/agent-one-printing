@@ -1,0 +1,12 @@
+@layer tokens {
+  :root {
+    /* Modern SaaS radii — balanced, crisp, cohesive across web and Windows app */
+    --radius-none: 0;
+    --radius-xs: 4px;
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --radius-xl: 18px;
+    --radius-full: 9999px;
+  }
+}

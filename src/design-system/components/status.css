@@ -1,0 +1,146 @@
+@layer components {
+  /* Base status badge */
+  .ds-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1-5);
+    padding: 0.1875rem var(--space-2-5);
+    border-radius: var(--radius-full);
+    border: 1px solid var(--color-neutral-border);
+    background-color: var(--color-neutral-bg);
+    color: var(--color-neutral-fg);
+    font-size: var(--text-xs);
+    font-weight: var(--font-medium);
+    line-height: 1.25;
+    white-space: nowrap;
+  }
+
+  .ds-badge-sm {
+    padding: 0.125rem var(--space-2);
+    font-size: var(--text-2xs);
+  }
+
+  .ds-status-dot {
+    width: 0.4375rem;
+    height: 0.4375rem;
+    border-radius: var(--radius-full);
+    flex-shrink: 0;
+    background-color: var(--color-neutral-dot);
+  }
+
+  /* Generic semantic badges */
+  .ds-badge-neutral {
+    color: var(--color-neutral-fg);
+    background-color: var(--color-neutral-bg);
+    border-color: var(--color-neutral-border);
+  }
+  .ds-badge-neutral .ds-status-dot { background-color: var(--color-neutral-dot); }
+
+  .ds-badge-success {
+    color: var(--color-success-fg);
+    background-color: var(--color-success-bg);
+    border-color: var(--color-success-border);
+  }
+  .ds-badge-success .ds-status-dot { background-color: var(--color-success-dot); }
+
+  .ds-badge-warning {
+    color: var(--color-warning-fg);
+    background-color: var(--color-warning-bg);
+    border-color: var(--color-warning-border);
+  }
+  .ds-badge-warning .ds-status-dot { background-color: var(--color-warning-dot); }
+
+  .ds-badge-error {
+    color: var(--color-error-fg);
+    background-color: var(--color-error-bg);
+    border-color: var(--color-error-border);
+  }
+  .ds-badge-error .ds-status-dot { background-color: var(--color-error-dot); }
+
+  .ds-badge-info {
+    color: var(--color-info-fg);
+    background-color: var(--color-info-bg);
+    border-color: var(--color-info-border);
+  }
+  .ds-badge-info .ds-status-dot { background-color: var(--color-info-dot); }
+
+  /* Xerox Printer Status Badges */
+  .ds-printer-online {
+    color: var(--status-printer-online-fg);
+    background-color: var(--status-printer-online-bg);
+    border-color: var(--status-printer-online-border);
+  }
+  .ds-printer-online .ds-status-dot { background-color: var(--status-printer-online-dot); }
+
+  .ds-printer-offline {
+    color: var(--status-printer-offline-fg);
+    background-color: var(--status-printer-offline-bg);
+    border-color: var(--status-printer-offline-border);
+  }
+  .ds-printer-offline .ds-status-dot { background-color: var(--status-printer-offline-dot); }
+
+  .ds-printer-busy {
+    color: var(--status-printer-busy-fg);
+    background-color: var(--status-printer-busy-bg);
+    border-color: var(--status-printer-busy-border);
+  }
+  .ds-printer-busy .ds-status-dot { background-color: var(--status-printer-busy-dot); }
+
+  .ds-printer-error {
+    color: var(--status-printer-error-fg);
+    background-color: var(--status-printer-error-bg);
+    border-color: var(--status-printer-error-border);
+  }
+  .ds-printer-error .ds-status-dot { background-color: var(--status-printer-error-dot); }
+
+  /* Xerox Print Job Lifecycle Status Badges */
+  .ds-job-uploaded {
+    color: var(--status-job-uploaded-fg);
+    background-color: var(--status-job-uploaded-bg);
+    border-color: var(--status-job-uploaded-border);
+  }
+  .ds-job-uploaded .ds-status-dot { background-color: var(--status-job-uploaded-dot); }
+
+  .ds-job-payment-pending {
+    color: var(--status-job-payment-pending-fg);
+    background-color: var(--status-job-payment-pending-bg);
+    border-color: var(--status-job-payment-pending-border);
+  }
+  .ds-job-payment-pending .ds-status-dot { background-color: var(--status-job-payment-pending-dot); }
+
+  .ds-job-paid {
+    color: var(--status-job-paid-fg);
+    background-color: var(--status-job-paid-bg);
+    border-color: var(--status-job-paid-border);
+  }
+  .ds-job-paid .ds-status-dot { background-color: var(--status-job-paid-dot); }
+
+  .ds-job-queued {
+    color: var(--status-job-queued-fg);
+    background-color: var(--status-job-queued-bg);
+    border-color: var(--status-job-queued-border);
+  }
+  .ds-job-queued .ds-status-dot { background-color: var(--status-job-queued-dot); }
+
+  .ds-job-printing {
+    color: var(--status-job-printing-fg);
+    background-color: var(--status-job-printing-bg);
+    border-color: var(--status-job-printing-border);
+  }
+  .ds-job-printing .ds-status-dot { background-color: var(--status-job-printing-dot); }
+
+  .ds-job-completed {
+    color: var(--status-job-completed-fg);
+    background-color: var(--status-job-completed-bg);
+    border-color: var(--status-job-completed-border);
+  }
+  .ds-job-completed .ds-status-dot { background-color: var(--status-job-completed-dot); }
+
+  .ds-job-failed {
+    color: var(--status-job-failed-fg);
+    background-color: var(--status-job-failed-bg);
+    border-color: var(--status-job-failed-border);
+  }
+  .ds-job-failed .ds-status-dot { background-color: var(--status-job-failed-dot); }
+}
+

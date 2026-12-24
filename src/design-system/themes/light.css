@@ -1,0 +1,156 @@
+@layer themes {
+  /* Student-facing portal — default light corporate theme */
+  :root,
+  [data-theme='light'] {
+    color-scheme: light;
+
+    /* Brand */
+    --color-brand-primary: var(--palette-brand-800);
+    --color-brand-primary-hover: var(--palette-brand-900);
+    --color-brand-primary-active: var(--palette-brand-950);
+    --color-brand-primary-text: var(--palette-white);
+    --color-brand-subtle-bg: var(--palette-brand-50);
+    --color-brand-subtle-border: var(--palette-brand-200);
+    --color-brand-subtle-text: var(--palette-brand-900);
+    --color-brand-link: var(--palette-brand-800);
+    --color-brand-link-hover: var(--palette-brand-950);
+
+    /* Secondary */
+    --color-secondary: var(--palette-slate-700);
+    --color-secondary-hover: var(--palette-slate-800);
+    --color-secondary-subtle-bg: var(--palette-slate-100);
+    --color-secondary-subtle-border: var(--palette-slate-300);
+    --color-secondary-text: var(--palette-white);
+
+    /* Backgrounds & Surfaces */
+    --color-bg-canvas: var(--palette-slate-50);
+    --color-bg-sidebar: var(--palette-white);
+    --color-bg-topbar: var(--palette-white);
+    --color-bg-surface: var(--palette-white);
+    --color-bg-subtle: var(--palette-slate-100);
+    --color-bg-hover: #F4F6F9;
+    --color-bg-active: #EBF0F6;
+    --color-bg-elevated: var(--palette-white);
+    --color-bg-input: var(--palette-white);
+    --color-bg-input-disabled: var(--palette-slate-100);
+    --color-bg-backdrop: rgba(15, 23, 42, 0.48);
+
+    /* Typography Colours */
+    --color-text-primary: var(--palette-slate-900);
+    --color-text-secondary: var(--palette-slate-600);
+    --color-text-muted: #5A687A;
+    --color-text-disabled: #8A96A6;
+    --color-text-placeholder: #64748B;
+    --color-text-inverse: var(--palette-white);
+
+    /* Borders & Dividers */
+    --color-border-subtle: var(--palette-slate-200);
+    --color-border-default: var(--palette-slate-300);
+    --color-border-strong: var(--palette-slate-400);
+    --color-border-divider: var(--palette-slate-150);
+    --color-border-focus: var(--palette-brand-800);
+
+    /* Focus Ring */
+    --focus-ring-color: rgba(30, 64, 175, 0.28);
+    --focus-ring: 0 0 0 3px var(--focus-ring-color);
+
+    /* Semantic Feedback States */
+    --color-success-fg: var(--palette-emerald-800);
+    --color-success-bg: var(--palette-emerald-50);
+    --color-success-border: var(--palette-emerald-200);
+    --color-success-dot: var(--palette-emerald-600);
+    --color-success-solid: var(--palette-emerald-700);
+
+    --color-warning-fg: var(--palette-amber-800);
+    --color-warning-bg: var(--palette-amber-50);
+    --color-warning-border: var(--palette-amber-200);
+    --color-warning-dot: var(--palette-amber-600);
+    --color-warning-solid: var(--palette-amber-700);
+
+    --color-error-fg: var(--palette-red-800);
+    --color-error-bg: var(--palette-red-50);
+    --color-error-border: var(--palette-red-200);
+    --color-error-dot: var(--palette-red-600);
+    --color-error-solid: var(--palette-red-700);
+    --color-error-solid-hover: var(--palette-red-800);
+
+    --color-info-fg: var(--palette-brand-800);
+    --color-info-bg: var(--palette-brand-50);
+    --color-info-border: var(--palette-brand-200);
+    --color-info-dot: var(--palette-brand-600);
+    --color-info-solid: var(--palette-brand-800);
+
+    /* Neutral Status */
+    --color-neutral-fg: var(--palette-slate-700);
+    --color-neutral-bg: var(--palette-slate-100);
+    --color-neutral-border: var(--palette-slate-300);
+    --color-neutral-dot: var(--palette-slate-500);
+
+    /* Xerox Domain — Printer Status Tokens */
+    --status-printer-online-fg: var(--color-success-fg);
+    --status-printer-online-bg: var(--color-success-bg);
+    --status-printer-online-border: var(--color-success-border);
+    --status-printer-online-dot: var(--color-success-dot);
+
+    --status-printer-offline-fg: var(--color-neutral-fg);
+    --status-printer-offline-bg: var(--color-neutral-bg);
+    --status-printer-offline-border: var(--color-neutral-border);
+    --status-printer-offline-dot: #64748B;
+
+    --status-printer-busy-fg: var(--color-warning-fg);
+    --status-printer-busy-bg: var(--color-warning-bg);
+    --status-printer-busy-border: var(--color-warning-border);
+    --status-printer-busy-dot: var(--color-warning-dot);
+
+    --status-printer-error-fg: var(--color-error-fg);
+    --status-printer-error-bg: var(--color-error-bg);
+    --status-printer-error-border: var(--color-error-border);
+    --status-printer-error-dot: var(--color-error-dot);
+
+    /* Xerox Domain — Print Job Lifecycle Status Tokens */
+    --status-job-uploaded-fg: var(--palette-slate-700);
+    --status-job-uploaded-bg: var(--palette-slate-100);
+    --status-job-uploaded-border: var(--palette-slate-300);
+    --status-job-uploaded-dot: #64748B;
+
+    --status-job-payment-pending-fg: var(--palette-amber-800);
+    --status-job-payment-pending-bg: var(--palette-amber-50);
+    --status-job-payment-pending-border: var(--palette-amber-200);
+    --status-job-payment-pending-dot: var(--palette-amber-600);
+
+    --status-job-paid-fg: var(--palette-teal-800);
+    --status-job-paid-bg: var(--palette-teal-50);
+    --status-job-paid-border: var(--palette-teal-200);
+    --status-job-paid-dot: var(--palette-teal-600);
+
+    --status-job-queued-fg: var(--palette-brand-800);
+    --status-job-queued-bg: var(--palette-brand-50);
+    --status-job-queued-border: var(--palette-brand-200);
+    --status-job-queued-dot: var(--palette-brand-600);
+
+    --status-job-printing-fg: var(--palette-indigo-800);
+    --status-job-printing-bg: var(--palette-indigo-50);
+    --status-job-printing-border: var(--palette-indigo-200);
+    --status-job-printing-dot: var(--palette-indigo-600);
+
+    --status-job-completed-fg: var(--palette-emerald-800);
+    --status-job-completed-bg: var(--palette-emerald-50);
+    --status-job-completed-border: var(--palette-emerald-200);
+    --status-job-completed-dot: var(--palette-emerald-600);
+
+    --status-job-failed-fg: var(--palette-red-800);
+    --status-job-failed-bg: var(--palette-red-50);
+    --status-job-failed-border: var(--palette-red-200);
+    --status-job-failed-dot: var(--palette-red-600);
+
+    /* Skeleton Loader */
+    --color-skeleton-base: #EAECEF;
+    --color-skeleton-highlight: #F5F7FA;
+
+    /* Elevation (soft architectural shadows for light surfaces) */
+    --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+    --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.04);
+    --shadow-lg: 0 16px 36px rgba(15, 23, 42, 0.14), 0 2px 8px rgba(15, 23, 42, 0.06);
+  }
+}

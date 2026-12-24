@@ -1,0 +1,184 @@
+@layer components {
+  /* Xerox Printing Option Swatches & Selector Cards */
+  .ds-print-swatch-bw {
+    display: inline-block;
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: var(--radius-xs);
+    background: linear-gradient(135deg, var(--palette-cmyk-black) 50%, var(--palette-slate-300) 50%);
+    border: 1px solid var(--color-border-strong);
+    flex-shrink: 0;
+  }
+
+  .ds-print-swatch-colour {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+
+  .ds-print-swatch-colour > span {
+    width: 0.3125rem;
+    height: 0.3125rem;
+    border-radius: var(--radius-full);
+  }
+
+  .ds-print-swatch-c { background-color: var(--palette-cmyk-cyan); }
+  .ds-print-swatch-m { background-color: var(--palette-cmyk-magenta); }
+  .ds-print-swatch-y { background-color: var(--palette-cmyk-yellow); }
+  .ds-print-swatch-k { background-color: var(--palette-cmyk-black); }
+
+  /* Option Radio Card Grid (B&W / Colour, Single-sided / Double-sided) */
+  .ds-option-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr));
+    gap: var(--space-3);
+  }
+
+  .ds-option-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-3-5) var(--space-4);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--color-border-default);
+    background-color: var(--color-bg-surface);
+    text-align: left;
+    transition: var(--transition-interactive);
+    cursor: pointer;
+  }
+
+  .ds-option-card:hover {
+    border-color: var(--color-border-strong);
+    background-color: var(--color-bg-hover);
+  }
+
+  .ds-option-card[aria-checked='true'],
+  .ds-option-card[data-selected='true'] {
+    border-color: var(--color-brand-primary);
+    background-color: var(--color-brand-subtle-bg);
+    box-shadow: 0 0 0 1px var(--color-brand-primary);
+  }
+
+  .ds-option-card-title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--text-sm);
+    font-weight: var(--font-semibold);
+    color: var(--color-text-primary);
+  }
+
+  .ds-option-card-meta {
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Copies Stepper */
+  .ds-stepper {
+    display: inline-flex;
+    align-items: stretch;
+    height: var(--control-height-md);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--color-border-default);
+    background-color: var(--color-bg-input);
+    overflow: hidden;
+  }
+
+  .ds-stepper-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--control-height-md);
+    color: var(--color-text-secondary);
+    transition: var(--transition-colors);
+  }
+
+  .ds-stepper-btn:hover:not(:disabled) {
+    background-color: var(--color-bg-hover);
+    color: var(--color-text-primary);
+  }
+
+  .ds-stepper-btn:disabled {
+    color: var(--color-text-disabled);
+    cursor: not-allowed;
+  }
+
+  .ds-stepper-value {
+    width: 3.5rem;
+    border: 0;
+    border-inline: 1px solid var(--color-border-subtle);
+    background: transparent;
+    text-align: center;
+    font-size: var(--text-base);
+    font-weight: var(--font-medium);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-primary);
+  }
+
+  .ds-stepper-value:focus {
+    outline: none;
+    background-color: var(--color-brand-subtle-bg);
+  }
+
+  /* Page Range Input Helper */
+  .ds-page-range-input {
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Price Calculation Breakdown Summary */
+  .ds-price-summary {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2-5);
+    padding: var(--space-4) var(--space-5);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--color-border-subtle);
+    background-color: var(--color-bg-subtle);
+  }
+
+  .ds-price-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-4);
+    font-size: var(--text-sm);
+    color: var(--color-text-secondary);
+  }
+
+  .ds-price-value {
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--font-medium);
+    color: var(--color-text-primary);
+    white-space: nowrap;
+  }
+
+  .ds-price-total-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding-top: var(--space-3);
+    margin-top: var(--space-1);
+    border-top: 1px solid var(--color-border-default);
+  }
+
+  .ds-price-total-label {
+    font-size: var(--text-base);
+    font-weight: var(--font-semibold);
+    color: var(--color-text-primary);
+  }
+
+  .ds-price-total-amount {
+    font-size: var(--text-xl);
+    font-weight: var(--font-semibold);
+    line-height: 1.2;
+    letter-spacing: var(--tracking-tight);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-primary);
+  }
+}
+

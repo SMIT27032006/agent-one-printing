@@ -1,0 +1,153 @@
+@layer components {
+  .ds-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    height: var(--control-height-md);
+    padding-inline: var(--space-4);
+    border-radius: var(--radius-md);
+    border: 1px solid transparent;
+    font-size: var(--text-base);
+    font-weight: var(--font-medium);
+    line-height: var(--leading-none);
+    white-space: nowrap;
+    user-select: none;
+    transition: var(--transition-interactive);
+  }
+
+  .ds-btn:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+
+  .ds-btn:disabled,
+  .ds-btn[aria-disabled='true'] {
+    cursor: not-allowed;
+    opacity: 0.52;
+    pointer-events: none;
+  }
+
+  /* Sizes */
+  .ds-btn-sm {
+    height: var(--control-height-sm);
+    padding-inline: var(--space-3);
+    font-size: var(--text-sm);
+    gap: var(--space-1-5);
+  }
+
+  .ds-btn-lg {
+    height: var(--control-height-lg);
+    padding-inline: var(--space-5);
+    font-size: var(--text-md);
+  }
+
+  .ds-btn-icon {
+    width: var(--control-height-md);
+    padding-inline: 0;
+  }
+
+  .ds-btn-icon.ds-btn-sm {
+    width: var(--control-height-sm);
+  }
+
+  .ds-btn-full {
+    width: 100%;
+  }
+
+  /* Primary */
+  .ds-btn-primary {
+    background-color: var(--color-brand-primary);
+    border-color: var(--color-brand-primary);
+    color: var(--color-brand-primary-text);
+    box-shadow: var(--shadow-xs);
+  }
+
+  .ds-btn-primary:hover {
+    background-color: var(--color-brand-primary-hover);
+    border-color: var(--color-brand-primary-hover);
+  }
+
+  .ds-btn-primary:active {
+    background-color: var(--color-brand-primary-active);
+    border-color: var(--color-brand-primary-active);
+  }
+
+  /* Secondary (bordered neutral) */
+  .ds-btn-secondary {
+    background-color: var(--color-bg-surface);
+    border-color: var(--color-border-default);
+    color: var(--color-text-primary);
+    box-shadow: var(--shadow-xs);
+  }
+
+  .ds-btn-secondary:hover {
+    background-color: var(--color-bg-hover);
+    border-color: var(--color-border-strong);
+  }
+
+  .ds-btn-secondary:active {
+    background-color: var(--color-bg-active);
+  }
+
+  /* Subtle (low-emphasis surface) */
+  .ds-btn-subtle {
+    background-color: var(--color-bg-subtle);
+    border-color: transparent;
+    color: var(--color-text-primary);
+  }
+
+  .ds-btn-subtle:hover {
+    background-color: var(--color-bg-hover);
+  }
+
+  .ds-btn-subtle:active {
+    background-color: var(--color-bg-active);
+  }
+
+  /* Ghost */
+  .ds-btn-ghost {
+    background-color: transparent;
+    border-color: transparent;
+    color: var(--color-text-secondary);
+  }
+
+  .ds-btn-ghost:hover {
+    background-color: var(--color-bg-hover);
+    color: var(--color-text-primary);
+  }
+
+  .ds-btn-ghost:active {
+    background-color: var(--color-bg-active);
+  }
+
+  /* Danger */
+  .ds-btn-danger {
+    background-color: var(--color-error-solid);
+    border-color: var(--color-error-solid);
+    color: var(--palette-white);
+    box-shadow: var(--shadow-xs);
+  }
+
+  .ds-btn-danger:hover {
+    background-color: var(--color-error-solid-hover);
+    border-color: var(--color-error-solid-hover);
+  }
+
+  .ds-btn-danger-outline {
+    background-color: transparent;
+    border-color: var(--color-error-border);
+    color: var(--color-error-fg);
+  }
+
+  .ds-btn-danger-outline:hover {
+    background-color: var(--color-error-bg);
+  }
+
+  /* Loading state */
+  .ds-btn-loading {
+    position: relative;
+    cursor: progress;
+  }
+}
+

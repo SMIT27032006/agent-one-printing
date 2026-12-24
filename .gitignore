@@ -1,0 +1,77 @@
+# Dependencies
+node_modules/
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+
+# Frontend build outputs
+dist/
+dist-ssr/
+.vite/
+coverage/
+
+# Secrets & local environment files (NEVER commit)
+.env
+.env.*
+!.env.example
+!.env.production.example
+*.pem
+*.key
+*.pfx
+*.p12
+*.crt
+*.secrets*
+credentials*.json
+token*.json
+
+# Agent One local customer/runtime data & credentials (NEVER commit)
+agent-one/agent_config.json
+agent-one/agent_config.local.json
+agent-one/logs/
+agent-one/temp_jobs/
+agent-one/test_output/
+agent-one/backups/
+agent-one/*.pre_restore.bak
+agent-one/*.lock
+agent-one/*.db
+agent-one/*.sqlite*
+agent-one/dispatched_jobs.json
+agent-one/agent_instance_id.txt
+
+# Installer & PyInstaller build artifacts (keep spec, scripts, and notices)
+agent-one/build/
+agent-one/dist/
+agent-one/dist_installer/
+agent-one/deps/SumatraPDF/*.exe
+agent-one/deps/SumatraPDF/*.dll
+agent-one/deps/SumatraPDF/SumatraPDF-settings.txt
+agent-one/deps/**/*.msi
+!agent-one/deps/SumatraPDF/THIRD_PARTY_NOTICES.txt
+
+# Logs & temp files
+*.log
+*.tmp
+*.bak
+*.swp
+*.swo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Local databases & Supabase temp state
+supabase/.temp/
+supabase/.branches/
+*.sqlite
+*.db-journal
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/settings.json
+.idea/
