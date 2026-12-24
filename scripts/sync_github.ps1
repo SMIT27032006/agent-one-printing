@@ -1,4 +1,4 @@
-﻿# Safe One-Click GitHub Sync Script — "Sync Agent One to GitHub"
+# Safe One-Click GitHub Sync Script — "Sync Agent One to GitHub"
 # Checks for active Git operations, runs a strict secret & size audit BEFORE
 # committing, commits with a timestamped message, and pushes WITHOUT --force.
 
