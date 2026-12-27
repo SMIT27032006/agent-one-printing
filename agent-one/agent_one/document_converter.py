@@ -44,6 +44,31 @@ MAX_ZIP_ENTRIES = 2_000
 MAX_ZIP_UNCOMPRESSED_BYTES = 150 * 1024 * 1024  # 150 MB
 DEFAULT_MAX_PAGES = 200
 OFFICE_CONVERT_TIMEOUT_SECONDS = 120
+DEFAULT_MIN_FREE_DISK_BYTES = 100 * 1024 * 1024  # 100 MB safety margin
+
+
+def check_sufficient_disk_space(
+    target_dir: Path,
+    min_free_bytes: int = DEFAULT_MIN_FREE_DISK_BYTES,
+) -> tuple[bool, int | None, str | None]:
+    """Checks free disk space safely before downloading or converting documents."""
+    probe = target_dir
+    try:
+        while not probe.exists() and probe != probe.parent:
+            probe = probe.parent
+        usage = shutil.disk_usage(str(probe))
+        free = int(usage.free)
+        if free < min_free_bytes:
+            free_mb = round(free / (1024 * 1024), 1)
+            req_mb = round(min_free_bytes / (1024 * 1024), 1)
+            return (
+                False,
+                free,
+                f"Low disk space ({free_mb} MB free; at least {req_mb} MB required to safely process print jobs).",
+            )
+        return True, free, None
+    except OSError as exc:
+        return True, None, f"Could not inspect disk space: {exc}"
 
 OLE2_MAGIC = b"\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1"
 JPEG_MAGIC = b"\xFF\xD8\xFF"
@@ -468,6 +493,16 @@ def convert_office_to_pdf(
     except subprocess.TimeoutExpired as exc:
         raise RuntimeError(
             f"Office document conversion timed out after {timeout_seconds} seconds."
+        ) from exc
+    except PermissionError as exc:
+        raise RuntimeError(
+            "Permission denied while launching LibreOffice or writing converted output. "
+            "Check Windows folder permissions and antivirus exclusions."
+        ) from exc
+    except OSError as exc:
+        raise RuntimeError(
+            f"LibreOffice could not be executed ({exc}). The installation may be broken; "
+            "reinstall LibreOffice and run 'AgentOne check-converters'."
         ) from exc
     finally:
         shutil.rmtree(job_dir, ignore_errors=True)

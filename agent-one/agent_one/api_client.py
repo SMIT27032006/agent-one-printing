@@ -4,9 +4,23 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+import time
 from typing import Any
 
 import httpx
+
+
+class AgentAuthError(RuntimeError):
+    """Raised when agent-gateway rejects device credentials (HTTP 401/403)."""
+
+
+_TRANSIENT_HTTP_ERRORS = (
+    httpx.ReadTimeout,
+    httpx.ConnectTimeout,
+    httpx.RemoteProtocolError,
+    httpx.ReadError,
+    httpx.ConnectError,
+)
 
 
 @dataclass(frozen=True)
@@ -45,13 +59,32 @@ class AgentGatewayClient:
     def close(self) -> None:
         self._client.close()
 
-    def _post(self, payload: dict[str, Any]) -> dict[str, Any]:
-        response = self._client.post(self._gateway_url, json=payload)
-        response.raise_for_status()
-        return response.json()
+    def _post(self, payload: dict[str, Any], retry_transient: bool = False) -> dict[str, Any]:
+        attempts = 3 if retry_transient else 1
+        last_exc: Exception | None = None
+        for attempt in range(attempts):
+            try:
+                response = self._client.post(self._gateway_url, json=payload)
+                if response.status_code in (401, 403):
+                    raise AgentAuthError(
+                        f"Device authentication failed (HTTP {response.status_code}). "
+                        "Verify device registration and run 'AgentOne set-token'."
+                    )
+                response.raise_for_status()
+                return response.json()
+            except AgentAuthError:
+                raise
+            except _TRANSIENT_HTTP_ERRORS as exc:
+                last_exc = exc
+                if attempt + 1 < attempts:
+                    time.sleep(1.5 * (attempt + 1))
+                    continue
+                raise
+        assert last_exc is not None
+        raise last_exc
 
     def health(self) -> dict[str, Any]:
-        return self._post({"action": "health"})
+        return self._post({"action": "health"}, retry_transient=True)
 
     def heartbeat(
         self,
@@ -65,7 +98,8 @@ class AgentGatewayClient:
                 "connection_status": connection_status,
                 "driver_name": driver_name,
                 "capabilities": capabilities,
-            }
+            },
+            retry_transient=True,
         )
 
     def claim_next_job(
@@ -138,7 +172,8 @@ class AgentGatewayClient:
                 "windows_print_job_id": windows_print_job_id,
                 "windows_printer_name": windows_printer_name,
                 "outcome_uncertain": outcome_uncertain,
-            }
+            },
+            retry_transient=True,
         )
 
     def export_backup(self) -> dict[str, Any]:

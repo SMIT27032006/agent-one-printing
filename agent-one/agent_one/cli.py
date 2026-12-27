@@ -716,7 +716,9 @@ def cmd_first_time_setup(args: argparse.Namespace) -> int:
     else:
         print(f"[OK]   4. Config file found     : {config_path}")
 
-    # 5. Detect printers (prioritize physical Xerox; NEVER auto-select virtual PDF printer)
+    # 5. Detect & automatically select physical Xerox printer (NEVER auto-select virtual PDF/OneNote)
+    from .printer_windows import auto_select_xerox_printer
+
     printers = list_windows_printers()
     print(f"\n[INFO] 5. Detected {len(printers)} Windows printer(s):")
     xerox_hits = suggest_xerox_printers(printers)
@@ -724,24 +726,40 @@ def cmd_first_time_setup(args: argparse.Namespace) -> int:
         tag = " [XEROX MATCH]" if p in xerox_hits else (" [VIRTUAL - TEST ONLY]" if p.connection_type == "virtual" else "")
         print(f"          {idx}. {p.name} — {p.connection_label} [{p.display_status}]{tag}")
 
-    if not xerox_hits:
-        print("\n[WARN] No physical Xerox printer was matched automatically.")
-        print("       Install the official Xerox Windows driver and connect USB/Wi-Fi/LAN.")
-
     cfg = load_config(config_path)
     if not cfg.printer_name:
-        if sys.stdin.isatty() and printers:
-            print("\nSelect your physical Xerox printer (never select Microsoft Print to PDF for production):")
+        sel = auto_select_xerox_printer(
+            printers=printers,
+            configured_name="",
+            production_mode=(cfg.environment == "production"),
+        )
+        if sel.status == "auto_selected" and sel.printer is not None:
+            _persist_selected_printer(config_path, sel.printer.name)
+            cfg = load_config(config_path)
+            print(f"[OK]   6. {sel.message}")
+            caps = sel.printer.capabilities
+            print(f"          Status={sel.printer.display_status} | A4={caps.supports_a4} | Colour={caps.supports_color} | Duplex={caps.supports_duplex} | Collate={caps.supports_collate}")
+            if caps.supports_a4 is not True:
+                print("          [ACTION] Open Windows Settings -> Printers & scanners -> select this Xerox printer ->")
+                print("                   Printing preferences / Printer properties -> set default Paper Size to A4.")
+        elif sel.status == "ambiguous" and sys.stdin.isatty():
+            print(f"\n[NEXT] {sel.message}")
             cmd_select_printer(argparse.Namespace(config=str(config_path), name=None))
             cfg = load_config(config_path)
         else:
-            print("[NEXT] Run: AgentOne select-printer")
+            print(f"\n[WARN] {sel.message}")
     else:
         print(f"[OK]   6. Selected printer      : {cfg.printer_name}")
         diag = build_printer_diagnostics(cfg.printer_name, cfg.sumatra_pdf_path)
         if diag.printer:
             caps = diag.printer.capabilities
-            print(f"          Status={diag.printer.display_status} | A4={caps.supports_a4} | Colour={caps.supports_color} | Duplex={caps.supports_duplex}")
+            print(f"          Status={diag.printer.display_status} | A4={caps.supports_a4} | Colour={caps.supports_color} | Duplex={caps.supports_duplex} | Collate={caps.supports_collate}")
+            if caps.supports_a4 is not True:
+                print("          [ACTION] Open Windows Settings -> Printers & scanners -> select this Xerox printer ->")
+                print("                   Printing preferences / Printer properties -> set default Paper Size to A4.")
+                print("                   (Agent One never modifies Windows driver defaults silently.)")
+            else:
+                print("          [TIP] Confirm Windows driver default Paper Size is set to A4 for consistent scaling.")
         for issue in diag.issues:
             print(f"          [WARN] {issue}")
 

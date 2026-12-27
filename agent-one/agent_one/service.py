@@ -12,21 +12,29 @@ import sys
 import time
 import uuid
 
-from .api_client import AgentGatewayClient, ClaimedJob
+from .api_client import AgentAuthError, AgentGatewayClient, ClaimedJob
 from .backup_recovery import create_full_local_backup
 from .config import AgentConfig, load_agent_token
 from .document_converter import (
     SUPPORTED_EXTENSIONS,
+    check_sufficient_disk_space,
     get_extension,
     prepare_document_for_printing,
 )
+from .error_catalog import classify_printer_reason, get_error_info
 from .logging_utils import record_structured_event
 from .pdf_printer import (
     PrintJobSpec,
     build_capability_warnings,
     print_pdf_and_track,
 )
-from .printer_windows import PrinterInfo, find_printer
+from .printer_windows import (
+    PrinterInfo,
+    auto_select_xerox_printer,
+    find_printer,
+    is_suitable_physical_printer,
+    list_windows_printers,
+)
 from .status_store import AgentRuntimeStatus, utc_now_iso, write_runtime_status
 from .test_output_verifier import (
     format_simulated_printer_label,
@@ -207,6 +215,7 @@ class AgentOneService:
         self._was_disconnected = False
         self._last_printer_unavailable_reason: str | None = None
         self._last_printer_warning_at = 0.0
+        self._active_printer_name: str = config.printer_name
         self._status = AgentRuntimeStatus(
             state="stopped",
             pid=os.getpid(),
@@ -236,14 +245,74 @@ class AgentOneService:
     def request_stop(self) -> None:
         self._stop_requested = True
 
-    def _check_printer_ready(self) -> tuple[bool, PrinterInfo | None, str]:
-        printer = find_printer(self._config.printer_name)
-        if printer is None:
+    def _persist_auto_selected_printer(self, printer_name: str) -> None:
+        if self._config_path is None or not self._config_path.exists():
+            return
+        try:
+            data = json.loads(self._config_path.read_text(encoding="utf-8"))
+            if str(data.get("printer_name", "")).strip():
+                return
+            data["printer_name"] = printer_name
+            tmp = self._config_path.with_suffix(".json.tmp")
+            tmp.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+            os.replace(tmp, self._config_path)
+        except Exception as exc:
+            self._logger.warning("Could not persist auto-selected printer '%s': %s", printer_name, exc)
+
+    def _resolve_active_printer(self) -> tuple[PrinterInfo | None, str]:
+        """
+        Resolves the active printer:
+          - Uses the configured printer name if present & detected.
+          - When unconfigured (plug-and-play first run), auto-selects a single
+            suitable Xerox/physical printer without ever picking virtual devices.
+        """
+        target_name = self._active_printer_name or self._config.printer_name
+        production_mode = self._config.environment == "production"
+
+        if target_name:
+            found = find_printer(target_name)
+            if found is not None:
+                if production_mode and not is_suitable_physical_printer(found):
+                    return (
+                        None,
+                        f"Production mode refuses virtual printer '{found.name}'. Configure the physical Xerox printer.",
+                    )
+                return found, ""
             return (
-                False,
                 None,
-                f"Configured Windows printer '{self._config.printer_name or '(not set)'}' is not detected.",
+                (
+                    f"Configured Windows printer '{target_name}' is not detected "
+                    "(disconnected, powered off, or renamed in Windows). "
+                    "If renamed, run 'AgentOne select-printer'."
+                ),
             )
+
+        printers = list_windows_printers()
+        sel = auto_select_xerox_printer(
+            printers=printers,
+            configured_name="",
+            production_mode=production_mode,
+        )
+        if sel.status == "auto_selected" and sel.printer is not None:
+            self._active_printer_name = sel.printer.name
+            self._status.printer_name = sel.printer.name
+            self._persist_auto_selected_printer(sel.printer.name)
+            self._logger.info("%s", sel.message)
+            self._emit(
+                "printer_auto_selected",
+                printer=sel.printer.name,
+                connection_type=sel.printer.connection_type,
+                driver=sel.printer.driver_name,
+                capabilities=sel.printer.capabilities.to_dict(),
+            )
+            return sel.printer, ""
+
+        return None, sel.message
+
+    def _check_printer_ready(self) -> tuple[bool, PrinterInfo | None, str]:
+        printer, resolve_error = self._resolve_active_printer()
+        if printer is None:
+            return False, None, resolve_error
         if printer.display_status in UNAVAILABLE_PRINTER_STATES:
             return (
                 False,
@@ -252,7 +321,7 @@ class AgentOneService:
             )
         if (
             self._config.environment == "production"
-            and printer.connection_type == "virtual"
+            and not is_suitable_physical_printer(printer)
         ):
             return (
                 False,
@@ -262,7 +331,7 @@ class AgentOneService:
         return True, printer, ""
 
     def _safe_send_heartbeat(self, client: AgentGatewayClient) -> PrinterInfo | None:
-        printer = find_printer(self._config.printer_name)
+        printer, _err = self._resolve_active_printer()
         if printer is None:
             client.heartbeat(connection_status="offline")
             self._status.printer_detected = False
@@ -388,9 +457,37 @@ class AgentOneService:
                 for p in self._config.test_output_dir.glob("*.pdf"):
                     before_outputs[p] = p.stat().st_mtime
 
+            # Disk space safety check before downloading or converting
+            disk_ok, _free_bytes, disk_err = check_sufficient_disk_space(self._config.temp_dir)
+            if not disk_ok:
+                err_info = get_error_info("AO_DISK_LOW")
+                self._status.operator_state = err_info.operator_state
+                self._status.error_code = err_info.code
+                self._status.error_action = err_info.action
+                self._flush_status()
+                self._logger.error("Disk space check failed for order=%s: %s", job.order_number, disk_err)
+                self._emit(
+                    "job_disk_low",
+                    level="ERROR",
+                    order_number=job.order_number,
+                    queue_id=job.queue_id,
+                    error_code=err_info.code,
+                    reason=disk_err,
+                )
+                client.report_status(
+                    queue_id=job.queue_id,
+                    claim_token=job.claim_token,
+                    next_status="failed",
+                    failure_reason=disk_err or err_info.summary,
+                    windows_printer_name=reported_printer_name,
+                    outcome_uncertain=False,
+                )
+                return
+
             # Refresh lease before downloading (safe no-op on pre-Phase-8 gateways)
             client.renew_lease(job.queue_id, job.claim_token, self._lease_seconds)
 
+            self._status.operator_state = "Processing document"
             self._status.current_job["stage"] = "downloading"
             self._flush_status()
             client.report_status(
@@ -507,6 +604,10 @@ class AgentOneService:
 
             # Refresh lease before entering spooler submission stage
             client.renew_lease(job.queue_id, job.claim_token, self._lease_seconds)
+
+            # Refresh lease immediately after slow document conversion (e.g. LibreOffice)
+            if prepared.converted:
+                client.renew_lease(job.queue_id, job.claim_token, self._lease_seconds)
 
             # Final readiness check immediately before marking 'printing' (prevents false uncertain state)
             ready, printer, unavailable_reason = self._check_printer_ready()
@@ -832,12 +933,16 @@ class AgentOneService:
 
         ready, printer, reason = self._check_printer_ready()
         if not ready:
+            err_info = classify_printer_reason(reason)
             self._status.printer_detected = printer is not None
             self._status.printer_status = printer.display_status if printer else "Not Detected"
             self._status.printer_connection_label = printer.connection_label if printer else ""
             self._status.is_simulated_printer = (
                 (printer.connection_type == "virtual") if printer else False
             )
+            self._status.operator_state = err_info.operator_state
+            self._status.error_code = err_info.code
+            self._status.error_action = err_info.action
             self._status.supabase_connected = True
             self._status.supabase_last_ok_at = utc_now_iso()
             self._status.supabase_error = None
@@ -858,6 +963,10 @@ class AgentOneService:
             self._logger.info("Printer '%s' is ready again - resuming job claims.", printer.name if printer else "")
             self._emit("printer_recovered", printer=printer.name if printer else "")
             self._last_printer_unavailable_reason = None
+
+        self._status.operator_state = "Ready"
+        self._status.error_code = None
+        self._status.error_action = None
 
         job = client.claim_next_job(
             agent_instance_id=self._instance_id,
@@ -943,9 +1052,32 @@ class AgentOneService:
                     sleep_for = self._run_iteration(client)
                     if not self._stop_requested and sleep_for > 0:
                         time.sleep(sleep_for)
-                except Exception as exc:
+                except AgentAuthError as exc:
+                    err_info = get_error_info("AO_AUTH_INVALID")
                     self._was_disconnected = True
                     self._status.supabase_connected = False
+                    self._status.operator_state = err_info.operator_state
+                    self._status.error_code = err_info.code
+                    self._status.error_action = err_info.action
+                    self._status.supabase_error = str(exc)
+                    self._status.last_error = str(exc)
+                    self._flush_status()
+                    self._logger.error("[%s] %s Action: %s", err_info.code, exc, err_info.action)
+                    self._emit(
+                        "auth_failed",
+                        level="ERROR",
+                        error_code=err_info.code,
+                        error=str(exc),
+                        action=err_info.action,
+                    )
+                    time.sleep(30.0)
+                except Exception as exc:
+                    err_info = get_error_info("AO_NET_LOST")
+                    self._was_disconnected = True
+                    self._status.supabase_connected = False
+                    self._status.operator_state = err_info.operator_state
+                    self._status.error_code = err_info.code
+                    self._status.error_action = err_info.action
                     self._status.supabase_error = str(exc)
                     self._status.last_error = str(exc)
                     self._flush_status()

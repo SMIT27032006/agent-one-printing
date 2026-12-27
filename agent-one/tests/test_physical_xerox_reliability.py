@@ -185,7 +185,7 @@ class PhysicalXeroxReliabilityTests(unittest.TestCase):
             self.assertIn("-silent", called_cmd)
             self.assertIn("-print-to", called_cmd)
             self.assertIn("Xerox WorkCentre 3345", called_cmd)
-            self.assertIn("fit,color,duplex,2x,1-2,paper=A4", called_cmd)
+            self.assertIn("fit,color,duplex,2x,1-2,paper=A4,collate", called_cmd)
 
             self.assertEqual(res.outcome, "completed")
             self.assertEqual(res.windows_print_job_id, 42)

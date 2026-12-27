@@ -68,32 +68,98 @@ def validate_printer_supports_settings(
     return None
 
 
+def detect_pdf_is_landscape(
+    pdf_path: Path,
+    pages: list[int] | None = None,
+) -> bool:
+    """
+    Checks effective width vs height (accounting for /Rotate 90/270) on the first
+    requested printable page so landscape documents use short-edge duplex safely.
+    Returns False safely if dimensions cannot be inspected.
+    """
+    try:
+        from pypdf import PdfReader
+
+        reader = PdfReader(str(pdf_path))
+        if not reader.pages:
+            return False
+        idx = (pages[0] - 1) if pages and 1 <= pages[0] <= len(reader.pages) else 0
+        page = reader.pages[idx]
+        width = float(page.mediabox.width)
+        height = float(page.mediabox.height)
+        rotation = int(page.get("/Rotate", 0) or 0) % 360
+        if rotation in (90, 270):
+            width, height = height, width
+        return width > height
+    except Exception:
+        return False
+
+
 def build_sumatra_print_settings(
     spec: PrintJobSpec,
     supports_a4: bool | None = None,
+    supports_collate: bool | None = None,
+    is_landscape: bool = False,
 ) -> tuple[str, list[str]]:
     """
     Builds exact SumatraPDF `-print-settings` argument string.
-    Includes explicit `fit` scaling so margins are not clipped on mismatched
-    paper trays, plus `paper=A4` when the Xerox driver confirms A4 support.
-    Basic PDF printing (B&W, single-sided, copies, page range) remains supported
-    even on older USB/Xerox printers without advanced colour or duplex features.
+    - Includes explicit `fit` scaling so margins are not clipped on mismatched trays.
+    - Handles A4 paper explicitly (`supports_a4=True/False/None`), emitting warnings
+      whenever `paper=A4` cannot be sent so fallback to driver default is never silent.
+    - Requests `collate` explicitly for multi-copy orders when supported; never
+      adds `collate` for single-copy jobs.
+    - Uses long-edge `duplex` for portrait and short-edge `duplexshort` for landscape.
     Returns (settings_string, warnings).
     """
     range_result = parse_and_validate_page_range(spec.page_range, spec.actual_page_count)
     if not range_result.valid:
         raise ValueError(range_result.error or "Invalid page range.")
 
+    warnings: list[str] = []
+
+    if spec.print_sides == "single":
+        sides_token = "simplex"
+    elif is_landscape:
+        sides_token = "duplexshort"
+    else:
+        sides_token = "duplex"
+
     parts = [
         "fit",
         "monochrome" if spec.print_mode == "black_white" else "color",
-        "simplex" if spec.print_sides == "single" else "duplex",
+        sides_token,
         f"{spec.copies}x",
         range_result.normalized,
     ]
+
     if supports_a4 is True:
         parts.append("paper=A4")
-    return ",".join(parts), []
+    elif supports_a4 is False:
+        warnings.append(
+            "Printer driver reports no A4 paper support; omitting paper=A4 and using driver default paper size. "
+            "Verify the Windows Xerox driver paper tray and default paper size."
+        )
+    else:
+        warnings.append(
+            "A4 paper size support could not be verified from driver; omitting paper=A4 and using driver default. "
+            "Ensure the Windows Xerox driver default paper size is set to A4."
+        )
+
+    if spec.copies > 1:
+        if supports_collate is True:
+            parts.append("collate")
+        elif supports_collate is False:
+            warnings.append(
+                "Printer driver reports no collation support; multi-copy orders may print grouped by page "
+                "instead of complete collated sets."
+            )
+        else:
+            warnings.append(
+                "Collation capability could not be verified from driver; verify multi-copy set ordering "
+                "on the first physical test print."
+            )
+
+    return ",".join(parts), warnings
 
 
 def build_capability_warnings(printer: PrinterInfo, spec: PrintJobSpec) -> list[str]:
@@ -114,6 +180,26 @@ def build_capability_warnings(printer: PrinterInfo, spec: PrintJobSpec) -> list[
             f"Could not verify duplex capability from driver '{printer.driver_name}' "
             f"(source={caps.source}); verify output on first test print."
         )
+    if caps.supports_a4 is False:
+        warnings.append(
+            f"Driver '{printer.driver_name}' did not list A4 paper size; driver default paper size will be used "
+            "unless configured manually in Windows Printer Preferences."
+        )
+    elif caps.supports_a4 is None:
+        warnings.append(
+            f"Could not verify A4 paper support from driver '{printer.driver_name}' "
+            f"(source={caps.source}); set A4 as the Windows driver default."
+        )
+    if spec.copies > 1:
+        if caps.supports_collate is False:
+            warnings.append(
+                f"Driver '{printer.driver_name}' reports no collation support; multi-copy sets may print uncollated."
+            )
+        elif caps.supports_collate is None:
+            warnings.append(
+                f"Could not verify collation support from driver '{printer.driver_name}' "
+                f"(source={caps.source}); verify multi-copy set order on first test print."
+            )
     return warnings
 
 
@@ -333,9 +419,19 @@ def print_pdf_and_track(
         )
 
     try:
-        settings_str, _ = build_sumatra_print_settings(
+        range_for_orientation = parse_and_validate_page_range(
+            spec.page_range, spec.actual_page_count
+        )
+        is_landscape = (
+            detect_pdf_is_landscape(pdf_path, range_for_orientation.pages)
+            if spec.print_sides == "double" and range_for_orientation.valid
+            else False
+        )
+        settings_str, settings_warnings = build_sumatra_print_settings(
             spec,
             supports_a4=printer.capabilities.supports_a4,
+            supports_collate=printer.capabilities.supports_collate,
+            is_landscape=is_landscape,
         )
     except ValueError as exc:
         return PrintExecutionResult(
@@ -351,13 +447,19 @@ def print_pdf_and_track(
     try:
         before_ids = {job.job_id for job in list_spooler_jobs(printer.name)}
     except Exception as exc:
+        err_text = str(exc)
+        is_denied = isinstance(exc, PermissionError) or "access is denied" in err_text.lower()
         return PrintExecutionResult(
             outcome="failed",
             windows_print_job_id=None,
             windows_printer_name=recorded_name,
             outcome_uncertain=False,
             is_simulated=is_virtual,
-            error_message=f"Could not inspect Windows print spooler before submission: {exc}",
+            error_message=(
+                f"Windows denied access to printer '{printer.name}' spooler queue (check print permissions): {err_text}"
+                if is_denied
+                else f"Could not inspect Windows print spooler before submission: {err_text}"
+            ),
         )
 
     cmd = [
@@ -383,6 +485,17 @@ def print_pdf_and_track(
             stages_reached=tuple(stages),
             physical_verified=False,
             error_message="SumatraPDF submission timed out; print outcome is uncertain. Do NOT blindly retry.",
+        )
+    except PermissionError as exc:
+        return PrintExecutionResult(
+            outcome="failed",
+            windows_print_job_id=None,
+            windows_printer_name=recorded_name,
+            outcome_uncertain=False,
+            is_simulated=is_virtual,
+            stages_reached=tuple(stages),
+            physical_verified=False,
+            error_message=f"Permission denied invoking SumatraPDF at '{sumatra_exe}': {exc}",
         )
     except Exception as exc:
         return PrintExecutionResult(
@@ -507,7 +620,11 @@ def print_pdf_and_track(
                     is_simulated=is_virtual,
                     stages_reached=tuple(stages),
                     physical_verified=False,
-                    spooler_status_note=note,
+                    spooler_status_note=(
+                        f"{note} | settings_warnings={settings_warnings}"
+                        if settings_warnings
+                        else note
+                    ),
                 )
             return PrintExecutionResult(
                 outcome="failed",

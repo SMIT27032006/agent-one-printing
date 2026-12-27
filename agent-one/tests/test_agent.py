@@ -136,7 +136,8 @@ class PrinterStatusAndCapabilityTests(unittest.TestCase):
         spec = PrintJobSpec("XP-000004", "colour", "double", 3, "1-3, 5", 6)
         settings, warnings = build_sumatra_print_settings(spec)
         self.assertEqual(settings, "fit,color,duplex,3x,1-3,5")
-        self.assertEqual(warnings, [])
+        self.assertTrue(any("a4" in w.lower() for w in warnings))
+        self.assertTrue(any("collat" in w.lower() for w in warnings))
 
     def test_missing_sumatra_fails_safely_without_uncertain_outcome(self) -> None:
         online_printer = PrinterInfo(
@@ -201,14 +202,14 @@ class PrinterStatusAndCapabilityTests(unittest.TestCase):
             unknown_caps_printer,
             PrintJobSpec("XP-000010", "colour", "double", 1, "1", 1),
         )
-        self.assertEqual(len(warnings), 2)
-        self.assertEqual(
-            build_capability_warnings(
-                unknown_caps_printer,
-                PrintJobSpec("XP-000011", "black_white", "single", 1, "1", 1),
-            ),
-            [],
+        # Honest warnings for unknown colour, duplex, AND A4 paper support
+        self.assertEqual(len(warnings), 3)
+        bw_warnings = build_capability_warnings(
+            unknown_caps_printer,
+            PrintJobSpec("XP-000011", "black_white", "single", 1, "1", 1),
         )
+        self.assertEqual(len(bw_warnings), 1)
+        self.assertTrue("a4" in bw_warnings[0].lower())
 
     def test_persist_selected_printer_preserves_other_fields(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

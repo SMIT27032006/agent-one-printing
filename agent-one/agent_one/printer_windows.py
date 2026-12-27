@@ -600,11 +600,137 @@ def find_printer(configured_name: str) -> PrinterInfo | None:
 
 
 def suggest_xerox_printers(printers: list[PrinterInfo]) -> list[PrinterInfo]:
+    xerox_tokens = ("xerox", "workcentre", "phaser", "docuprint", "versalink", "altalink")
     return [
         p
         for p in printers
-        if "xerox" in p.name.lower() or "xerox" in p.driver_name.lower()
+        if any(tok in p.name.lower() or tok in p.driver_name.lower() for tok in xerox_tokens)
     ]
+
+
+_VIRTUAL_NAME_TOKENS = (
+    "microsoft print to pdf",
+    "onenote",
+    "xps document writer",
+    "fax",
+)
+
+
+def is_suitable_physical_printer(printer: PrinterInfo) -> bool:
+    """Returns True only for real physical printers — never PDF/OneNote/XPS/Fax virtual devices."""
+    if printer.connection_type == "virtual":
+        return False
+    combined = f"{printer.name} {printer.driver_name}".lower()
+    if any(tok in combined for tok in _VIRTUAL_NAME_TOKENS):
+        return False
+    return True
+
+
+@dataclass(frozen=True)
+class AutoSelectionResult:
+    status: str  # selected_configured | auto_selected | ambiguous | none_found | virtual_rejected
+    printer: PrinterInfo | None
+    candidates: list[PrinterInfo]
+    message: str
+    auto_selected: bool = False
+
+
+def auto_select_xerox_printer(
+    printers: list[PrinterInfo],
+    configured_name: str = "",
+    production_mode: bool = True,
+) -> AutoSelectionResult:
+    """
+    Plug-and-play Xerox printer resolver:
+      1. Honors an explicit configured printer (blocking virtual printers in production).
+      2. When unconfigured, auto-selects when exactly one suitable Xerox printer exists
+         (or one suitable physical printer when no Xerox name/driver matches).
+      3. Returns 'ambiguous' when multiple suitable physical printers exist so the customer chooses.
+      4. Never auto-selects Microsoft Print to PDF, OneNote, XPS, or Fax in production.
+    """
+    target = configured_name.strip()
+    if target:
+        matched = next((p for p in printers if p.name.lower() == target.lower()), None)
+        if matched is not None:
+            if production_mode and not is_suitable_physical_printer(matched):
+                return AutoSelectionResult(
+                    status="virtual_rejected",
+                    printer=matched,
+                    candidates=[p for p in printers if is_suitable_physical_printer(p)],
+                    message=(
+                        f"Configured printer '{matched.name}' is a virtual printer and cannot be used "
+                        "in production mode. Connect and select your physical Xerox printer."
+                    ),
+                    auto_selected=False,
+                )
+            return AutoSelectionResult(
+                status="selected_configured",
+                printer=matched,
+                candidates=[matched],
+                message=f"Using configured printer '{matched.name}'.",
+                auto_selected=False,
+            )
+
+    physical = [p for p in printers if is_suitable_physical_printer(p)]
+    xerox = suggest_xerox_printers(physical)
+
+    if len(xerox) == 1:
+        chosen = xerox[0]
+        return AutoSelectionResult(
+            status="auto_selected",
+            printer=chosen,
+            candidates=xerox,
+            message=f"Automatically selected Xerox printer '{chosen.name}' ({chosen.connection_label}).",
+            auto_selected=True,
+        )
+
+    if len(xerox) > 1:
+        names = ", ".join(p.name for p in xerox)
+        return AutoSelectionResult(
+            status="ambiguous",
+            printer=None,
+            candidates=xerox,
+            message=(
+                f"Multiple Xerox printers detected ({names}). "
+                "Please select the intended printer with 'AgentOne select-printer'."
+            ),
+            auto_selected=False,
+        )
+
+    if len(physical) == 1:
+        chosen = physical[0]
+        return AutoSelectionResult(
+            status="auto_selected",
+            printer=chosen,
+            candidates=physical,
+            message=f"Automatically selected single physical printer '{chosen.name}' ({chosen.connection_label}).",
+            auto_selected=True,
+        )
+
+    if len(physical) > 1:
+        names = ", ".join(p.name for p in physical)
+        return AutoSelectionResult(
+            status="ambiguous",
+            printer=None,
+            candidates=physical,
+            message=(
+                f"Multiple physical printers detected ({names}). "
+                "Please select your Xerox printer with 'AgentOne select-printer'."
+            ),
+            auto_selected=False,
+        )
+
+    return AutoSelectionResult(
+        status="none_found",
+        printer=None,
+        candidates=[],
+        message=(
+            "No physical Xerox printer detected. Connect your Xerox printer via USB, Wi-Fi, "
+            "or Ethernet and install its official Windows driver. Microsoft Print to PDF and "
+            "OneNote are never auto-selected in production mode."
+        ),
+        auto_selected=False,
+    )
 
 
 def list_spooler_jobs(printer_name: str) -> list[SpoolJobInfo]:

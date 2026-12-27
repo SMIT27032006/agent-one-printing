@@ -37,6 +37,9 @@ class AgentRuntimeStatus:
     pending_orders_note: str = "Unknown"
     pending_orders_count: int | None = None
     current_job: dict[str, Any] | None = None
+    operator_state: str = "Ready"
+    error_code: str | None = None
+    error_action: str | None = None
     last_error: str | None = None
     recent_errors: list[str] = field(default_factory=list)
 
