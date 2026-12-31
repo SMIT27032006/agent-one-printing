@@ -12,8 +12,10 @@ import sys
 from .config import (
     DEFAULT_CONFIG_PATH,
     find_sumatra_pdf,
+    is_placeholder_gateway_url,
     load_agent_token,
     load_config,
+    load_public_backend_defaults,
     save_config,
     store_agent_token,
 )
@@ -355,9 +357,13 @@ def cmd_init_config(args: argparse.Namespace) -> int:
 
     app_data = get_default_app_data_dir()
     app_data.mkdir(parents=True, exist_ok=True)
+    defaults = load_public_backend_defaults()
+    default_gw = defaults.get("agent_gateway_url") or (
+        "https://<YOUR-PROD-PROJECT-REF>.supabase.co/functions/v1/agent-gateway"
+    )
     template = {
         "environment": env,
-        "agent_gateway_url": "https://<YOUR-PROD-PROJECT-REF>.supabase.co/functions/v1/agent-gateway",
+        "agent_gateway_url": default_gw,
         "printer_name": "",
         "sumatra_pdf_path": find_sumatra_pdf() or "",
         "poll_interval_seconds": 5,
@@ -375,16 +381,23 @@ def cmd_init_config(args: argparse.Namespace) -> int:
         "credential_service": f"AgentOneXeroxPrintAgent-{env.capitalize()}",
         "credential_account": "default_agent",
     }
+    if defaults.get("pair_device_url"):
+        template["pair_device_url"] = defaults["pair_device_url"]
+    if defaults.get("supabase_publishable_key"):
+        template["supabase_publishable_key"] = defaults["supabase_publishable_key"]
     save_config(target, template)
     print(f"Initialized {env} config template at: {target}")
-    print("Next: edit agent_gateway_url, run `select-printer`, then run `set-token`.")
+    if is_placeholder_gateway_url(default_gw):
+        print("Next: open Agent One Status UI -> First-Time Setup, or configure URL and run `pair`.")
+    else:
+        print("Next: open Agent One Status UI -> enter your one-time pairing code (or run `pair`).")
     return 0
 
 
 def cmd_version(_args: argparse.Namespace) -> int:
     import sys as _sys
 
-    print(json.dumps({"app": "Agent One", "version": "1.0.0", "frozen": bool(getattr(_sys, "frozen", False))}, indent=2))
+    print(json.dumps({"app": "Agent One", "version": "1.0.1", "frozen": bool(getattr(_sys, "frozen", False))}, indent=2))
     return 0
 
 
@@ -400,8 +413,15 @@ def cmd_status_ui(args: argparse.Namespace) -> int:
     from .status_ui import run_status_server
 
     config_path = Path(args.config)
+    if not config_path.exists():
+        cmd_init_config(argparse.Namespace(config=str(config_path), env="production", force=False))
     config = load_config(config_path)
-    run_status_server(config=config, config_path=config_path, port=args.port)
+    run_status_server(
+        config=config,
+        config_path=config_path,
+        port=args.port,
+        open_browser=not bool(getattr(args, "no_browser", False)),
+    )
     return 0
 
 
@@ -764,8 +784,9 @@ def cmd_first_time_setup(args: argparse.Namespace) -> int:
             print(f"          [WARN] {issue}")
 
     # 7. Check Gateway URL & Credential Manager token (NEVER print secret values!)
-    if "YOUR-PROJECT" in cfg.agent_gateway_url or not cfg.agent_gateway_url:
-        print(f"\n[NEXT] 7. Edit 'agent_gateway_url' inside:\n          {config_path}")
+    if is_placeholder_gateway_url(cfg.agent_gateway_url):
+        print(f"\n[NEXT] 7. Server URL not configured yet inside:\n          {config_path}")
+        print("          Open Agent One Status UI -> First-Time Setup.")
     else:
         print(f"\n[OK]   7. Cloud gateway URL     : configured")
 
@@ -779,7 +800,7 @@ def cmd_first_time_setup(args: argparse.Namespace) -> int:
             client.close()
     except Exception as exc:
         print(f"[NEXT] 8. Device credentials    : {exc}")
-        print("          Run: AgentOne set-token")
+        print("          Open Agent One Status UI and enter your pairing code (or run: AgentOne pair)")
 
     print("\n" + "=" * 64)
     print("  NEXT STEPS:")
@@ -789,6 +810,60 @@ def cmd_first_time_setup(args: argparse.Namespace) -> int:
     print("   - Check converters   : AgentOne check-converters")
     print("  (Simulated printing NEVER confirms physical Xerox paper output.)")
     print("=" * 64)
+    return 0
+
+
+def cmd_pair(args: argparse.Namespace) -> int:
+    """Pairs this PC using a one-time 10-minute admin pairing code."""
+    from .api_client import PairingError, pair_device_with_code
+    from .config import derive_pair_device_url
+
+    config_path = Path(args.config)
+    config = load_config(config_path)
+    pair_url = derive_pair_device_url(config.agent_gateway_url, config.pair_device_url)
+    if not pair_url:
+        print("Server URL is not configured yet. Configure agent_gateway_url first.")
+        return 1
+
+    code = str(args.code or "").strip()
+    if not code:
+        code = input("Enter 8-character pairing code (e.g. ABCD-EFGH): ").strip()
+    if not code:
+        print("Pairing cancelled.")
+        return 1
+
+    printer_name = (args.printer or config.printer_name or "").strip()
+    driver_name = ""
+    if printer_name:
+        pr = find_printer(printer_name)
+        if pr is not None:
+            driver_name = pr.driver_name
+
+    try:
+        result = pair_device_with_code(
+            pair_url=pair_url,
+            pairing_code=code,
+            printer_name=printer_name,
+            driver_name=driver_name,
+            publishable_key=config.supabase_publishable_key,
+        )
+    except PairingError as exc:
+        print(f"Pairing failed: {exc}")
+        return 1
+
+    store_agent_token(config.credential_service, config.credential_account, result.device_token)
+    raw = json.loads(config_path.read_text(encoding="utf-8")) if config_path.exists() else {}
+    if result.agent_gateway_url:
+        raw["agent_gateway_url"] = result.agent_gateway_url
+    if printer_name:
+        raw["printer_name"] = printer_name
+    save_config(config_path, raw)
+
+    print(
+        f"Paired successfully as '{result.device_label}' "
+        f"(printer='{printer_name or result.printer_name}').\n"
+        "Device credential stored securely in Windows Credential Manager."
+    )
     return 0
 
 
@@ -830,6 +905,9 @@ def build_parser() -> argparse.ArgumentParser:
     compat_p.add_argument("--json", action="store_true", help="Emit JSON output")
     sub.add_parser("check-printer", help="Inspect the configured printer and capabilities")
     sub.add_parser("set-token", help="Store the scoped device token in Windows Credential Manager")
+    pair_p = sub.add_parser("pair", help="Pair this PC using a one-time 10-minute pairing code")
+    pair_p.add_argument("--code", help="8-character pairing code (e.g. ABCD-EFGH)")
+    pair_p.add_argument("--printer", help="Optional Windows printer name override")
     sub.add_parser("test-connection", help="Test authenticated connectivity to agent-gateway")
     validate_p = sub.add_parser("validate-pdf", help="Validate a local PDF before printing")
     validate_p.add_argument("pdf", help="Path to PDF file")
@@ -865,6 +943,7 @@ def build_parser() -> argparse.ArgumentParser:
     rst_full_p.add_argument("--yes", action="store_true", help="Skip interactive confirmation prompt")
     ui_p = sub.add_parser("status-ui", help="Start lightweight localhost status interface (127.0.0.1)")
     ui_p.add_argument("--port", type=int, default=8787, help="Localhost port (default: 8787)")
+    ui_p.add_argument("--no-browser", action="store_true", help="Do not auto-open the web browser")
     sub.add_parser("first-time-setup", help="Beginner-friendly step-by-step setup check for customer PCs")
     sub.add_parser("check-converters", help="Check PDF, image, text, and Office (LibreOffice) converters")
     sub.add_parser("run", help="Run the continuous background print agent loop")
@@ -881,6 +960,7 @@ def main(argv: list[str] | None = None) -> int:
         "compatibility-report": cmd_compatibility_report,
         "check-printer": cmd_check_printer,
         "set-token": cmd_set_token,
+        "pair": cmd_pair,
         "test-connection": cmd_test_connection,
         "validate-pdf": cmd_validate_pdf,
         "verify-test-output": cmd_verify_test_output,

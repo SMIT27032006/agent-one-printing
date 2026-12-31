@@ -2,15 +2,15 @@
 
 Agent One is an automated college Xerox printing platform connecting a login-free student web app, a Supabase centralized FIFO queue and private storage backend, and a standalone Windows Print Agent (`AgentOne.exe`) that converts and submits print jobs to a connected Windows printer.
 
-## Download (`v1.0.0`)
+## Download (`v1.0.1`)
 
-- **Direct Windows Installer (EXE):** [AgentOneSetup-1.0.0.exe](https://github.com/SMIT27032006/agent-one-printing/releases/download/v1.0.0/AgentOneSetup-1.0.0.exe) (`31.7 MB`, Windows 10/11 64-bit)
+- **Direct Windows Installer (EXE):** [AgentOneSetup-1.0.1.exe](https://github.com/SMIT27032006/agent-one-printing/releases/download/v1.0.1/AgentOneSetup-1.0.1.exe) (`31.71 MB`, Windows 10/11 64-bit)
 - **GitHub Releases Page:** [Releases](https://github.com/SMIT27032006/agent-one-printing/releases)
-- **Source Code (ZIP):** [agent-one-printing v1.0.0 Source ZIP](https://github.com/SMIT27032006/agent-one-printing/archive/refs/tags/v1.0.0.zip)
-- **Installer SHA-256:** `50D7E1E4D46EEA95BBD2020BE4AE495BAA123E7D89BF30580541CBF767589E67`
+- **Source Code (ZIP):** [agent-one-printing v1.0.1 Source ZIP](https://github.com/SMIT27032006/agent-one-printing/archive/refs/tags/v1.0.1.zip)
+- **Installer SHA-256:** `547EDCC7AE10B2E170FB48E15D40B71421363F20E927B3B1C261A9C9FE07E845`
 - **Printable Customer Setup Guide (PDF):** [docs/AgentOne_Customer_Installation_Guide.pdf](docs/AgentOne_Customer_Installation_Guide.pdf)
 
-> **No Python required on the shop PC:** `AgentOneSetup-1.0.0.exe` bundles the standalone `AgentOne.exe` runtime and unmodified portable `SumatraPDF` binaries (GPLv3; see [`agent-one/deps/SumatraPDF/THIRD_PARTY_NOTICES.txt`](agent-one/deps/SumatraPDF/THIRD_PARTY_NOTICES.txt)).
+> **No Python required on the shop PC:** `AgentOneSetup-1.0.1.exe` bundles the standalone `AgentOne.exe` runtime and unmodified portable `SumatraPDF` binaries (GPLv3; see [`agent-one/deps/SumatraPDF/THIRD_PARTY_NOTICES.txt`](agent-one/deps/SumatraPDF/THIRD_PARTY_NOTICES.txt)). Zero secret keys or device tokens are included in the installer.
 
 ---
 
@@ -40,28 +40,34 @@ Windows Print Spooler → Installed Printer Driver → Xerox Printer
 
 ---
 
-## Windows Installation & First-Time Setup
+## Windows Installation & One-Time Pairing (`v1.0.1`)
 
-1. **Download and run** [`AgentOneSetup-1.0.0.exe`](https://github.com/SMIT27032006/agent-one-printing/releases/download/v1.0.0/AgentOneSetup-1.0.0.exe).
+No Command Prompt or Notepad editing is required on a new PC.
+
+1. **Generate a 10-minute one-time pairing code (Project Owner only):**
+   - Open **Supabase Dashboard → SQL Editor** and run [`supabase/scripts/generate_pairing_code.sql`](supabase/scripts/generate_pairing_code.sql):
+     ```sql
+     SELECT pairing_code, device_label, expires_at
+     FROM public.generate_device_pairing_code('Shop Xerox PC');
+     ```
+   - The returned **`XXXX-XXXX`** code expires after **10 minutes** and works **only once**.
+2. **Download and install Agent One:**
+   - Download and run [`AgentOneSetup-1.0.1.exe`](https://github.com/SMIT27032006/agent-one-printing/releases/download/v1.0.1/AgentOneSetup-1.0.1.exe).
    - No Python installation is required.
    - Choose optional tasks: **Start Agent One automatically when Windows starts** (default checked), **Desktop icon**, and **Check or install LibreOffice** (needed for Word, PowerPoint, and Excel).
-2. **Verify Office conversion support (if printing DOC/DOCX/PPT/PPTX/XLS/XLSX):**
+3. **Pair this PC inside your browser:**
+   - Open **Start Menu → Agent One → Agent One Status UI** — it automatically opens `http://127.0.0.1:8787/` in your browser and shows **First-Time Setup**.
+   - Enter the **`XXXX-XXXX`** pairing code, pick your printer from the dropdown (choose **Test Mode** if testing with *Microsoft Print to PDF*), and click **Pair & Start Agent One**.
+   - Agent One exchanges the code over HTTPS for a unique per-device credential, stores it securely in **Windows Credential Manager (DPAPI)**, and starts automatically. Subsequent launches reconnect with zero prompts.
+4. **Revoke a lost or old PC (Project Owner only):**
+   - Run [`supabase/scripts/revoke_device.sql`](supabase/scripts/revoke_device.sql) in Supabase SQL Editor (`public.revoke_printer_device('<device-uuid>')`).
+5. **Verify Office conversion support (if printing DOC/DOCX/PPT/PPTX/XLS/XLSX):**
    - Run **Start Menu → Agent One → Install Office Support (LibreOffice)** (`scripts/setup_office_support.ps1`).
    - It detects an existing LibreOffice installation first, then checks for an offline `LibreOffice*_Win_x86-64.msi` in `deps\`, and otherwise installs via WinGet.
-   - LibreOffice (~700 MB installed) is intentionally **not** bundled inside the 31.7 MB installer.
-3. **Connect and configure your printer:**
+   - LibreOffice (~700 MB installed) is intentionally **not** bundled inside the 31.71 MB installer.
+6. **Configure your physical Xerox printer driver:**
    - Install the official **Xerox Windows printer driver** (USB recommended; Wi-Fi, Ethernet/LAN, and driver-supported Bluetooth also use the Windows Print Spooler).
    - Open **Printer Properties / Printing Preferences** in Windows and set **A4** as the default Paper Size (confirm Colour/B&W and Duplex are not locked by driver defaults).
-4. **Run First-Time Setup:**
-   - Open **Start Menu → Agent One → Agent One First-Time Setup** (`AgentOne.exe first-time-setup`).
-   - When exactly one suitable physical printer is installed, Agent One auto-selects it and remembers it in `%LOCALAPPDATA%\AgentOne\agent_config.json`.
-   - Virtual printers (`Microsoft Print to PDF`, `OneNote`, `XPS`, `Fax`) are **never** auto-selected in production mode.
-   - If multiple physical printers exist, choose one with `AgentOne.exe select-printer`.
-5. **Configure backend connection & device token securely:**
-   - Set your `agent_gateway_url` in `%LOCALAPPDATA%\AgentOne\agent_config.json`.
-   - Store your per-device token in Windows Credential Manager using `AgentOne.exe set-token` (never stored in plaintext config or shipped inside the installer).
-6. **Monitor status locally:**
-   - Open **Start Menu → Agent One → Agent One Status UI** (serves local status interface on `http://127.0.0.1:8787`).
 
 ---
 

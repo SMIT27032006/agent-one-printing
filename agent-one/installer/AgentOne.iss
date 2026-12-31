@@ -8,7 +8,7 @@
 ;   - Clean uninstaller removes installed binaries & shortcuts cleanly.
 
 #define MyAppName "Agent One Print Agent"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.0.1"
 #define MyAppPublisher "Xerox Printing Platform"
 #define MyAppExeName "AgentOne.exe"
 

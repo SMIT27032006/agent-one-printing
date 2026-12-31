@@ -14,6 +14,95 @@ class AgentAuthError(RuntimeError):
     """Raised when agent-gateway rejects device credentials (HTTP 401/403)."""
 
 
+class PairingError(RuntimeError):
+    """Raised when one-time device pairing fails with a user-friendly message."""
+
+
+@dataclass(frozen=True)
+class PairingResult:
+    device_token: str
+    device_id: str
+    device_label: str
+    printer_name: str
+    agent_gateway_url: str
+
+
+def pair_device_with_code(
+    pair_url: str,
+    pairing_code: str,
+    printer_name: str = "",
+    driver_name: str = "",
+    publishable_key: str = "",
+    timeout: float = 20.0,
+) -> PairingResult:
+    """
+    Exchanges a short-lived one-time pairing code with the `pair-device`
+    Edge Function for an individual per-device bearer token.
+    Never logs the pairing code or the returned token.
+    """
+    cleaned_url = str(pair_url or "").strip().rstrip("/")
+    if not cleaned_url.startswith("https://") and not cleaned_url.startswith("http://localhost"):
+        raise PairingError("Server pairing URL must be a valid https:// address.")
+
+    cleaned_code = "".join(ch for ch in str(pairing_code or "").upper() if ch.isalnum())
+    if len(cleaned_code) != 8:
+        raise PairingError("Enter the 8-character pairing code shown by your administrator (e.g. ABCD-EFGH).")
+
+    headers = {"Content-Type": "application/json"}
+    pub = str(publishable_key or "").strip()
+    if pub and not pub.startswith("sb_secret_") and not pub.lower().startswith("eyj"):
+        headers["apikey"] = pub
+
+    payload = {
+        "pairing_code": cleaned_code,
+        "printer_name": printer_name.strip()[:100] if printer_name else None,
+        "driver_name": driver_name.strip()[:120] if driver_name else None,
+    }
+
+    try:
+        with httpx.Client(timeout=timeout, headers=headers) as client:
+            response = client.post(cleaned_url, json=payload)
+    except httpx.TimeoutException as exc:
+        raise PairingError("Connection timed out while pairing. Check your internet connection and try again.") from exc
+    except httpx.RequestError as exc:
+        raise PairingError("Could not reach the printing server. Check your internet connection and server URL.") from exc
+
+    body: dict[str, Any] = {}
+    try:
+        parsed = response.json()
+        if isinstance(parsed, dict):
+            body = parsed
+    except Exception:
+        body = {}
+
+    if response.status_code == 429:
+        msg = str(body.get("error") or "Too many pairing attempts. Please wait a minute and try again.")
+        raise PairingError(msg)
+    if response.status_code == 401:
+        msg = str(
+            body.get("error")
+            or "This pairing code is invalid, expired, or has already been used. Generate a new code."
+        )
+        raise PairingError(msg)
+    if response.status_code == 404:
+        raise PairingError("The pairing service was not found on the server. Confirm the server URL and Edge Function deployment.")
+    if response.status_code >= 400:
+        msg = str(body.get("error") or f"Pairing failed (HTTP {response.status_code}). Please try again.")
+        raise PairingError(msg)
+
+    token = str(body.get("device_token") or "").strip()
+    if len(token) < 24:
+        raise PairingError("Server returned an invalid device credential. Please try again.")
+
+    return PairingResult(
+        device_token=token,
+        device_id=str(body.get("device_id") or ""),
+        device_label=str(body.get("device_label") or ""),
+        printer_name=str(body.get("printer_name") or printer_name),
+        agent_gateway_url=str(body.get("agent_gateway_url") or ""),
+    )
+
+
 _TRANSIENT_HTTP_ERRORS = (
     httpx.ReadTimeout,
     httpx.ConnectTimeout,

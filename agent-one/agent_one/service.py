@@ -14,7 +14,7 @@ import uuid
 
 from .api_client import AgentAuthError, AgentGatewayClient, ClaimedJob
 from .backup_recovery import create_full_local_backup
-from .config import AgentConfig, load_agent_token
+from .config import AgentConfig, is_placeholder_gateway_url, load_agent_token
 from .document_converter import (
     SUPPORTED_EXTENSIONS,
     check_sufficient_disk_space,
@@ -1012,6 +1012,7 @@ class AgentOneService:
             return
 
         client: AgentGatewayClient | None = None
+        startup_failed = False
         try:
             cleaned = cleanup_stale_temp_files(self._config.temp_dir, self._logger)
             if cleaned > 0:
@@ -1024,6 +1025,12 @@ class AgentOneService:
                 uncertain_jobs_auto_reprinted=False,
                 printer=self._config.printer_name or "(not set)",
             )
+
+            if is_placeholder_gateway_url(self._config.agent_gateway_url):
+                raise RuntimeError(
+                    "First-time setup incomplete: server URL is not configured yet. "
+                    "Open Agent One Status UI -> First-Time Setup and pair this PC."
+                )
 
             token = load_agent_token(self._config)
             client = AgentGatewayClient(self._config.agent_gateway_url, token)
@@ -1094,8 +1101,21 @@ class AgentOneService:
                     )
                     time.sleep(self._backoff_seconds)
                     self._backoff_seconds = min(60.0, self._backoff_seconds * 2)
+        except Exception as exc:
+            startup_failed = True
+            self._status.state = "error"
+            self._status.operator_state = (
+                "Setup required"
+                if ("token" in str(exc).lower() or "setup incomplete" in str(exc).lower())
+                else "Startup error"
+            )
+            self._status.last_error = str(exc)
+            self._flush_status()
+            self._logger.error("Agent One failed to start: %s", exc)
+            raise
         finally:
-            self._status.state = "stopped"
+            if not startup_failed:
+                self._status.state = "stopped"
             self._status.current_job = None
             self._flush_status()
             if client is not None:

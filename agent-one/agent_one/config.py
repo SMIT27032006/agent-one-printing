@@ -12,6 +12,79 @@ from typing import Any
 
 VALID_ENVIRONMENTS = frozenset({"development", "testing", "production"})
 
+_PLACEHOLDER_MARKERS = ("<YOUR-", "YOUR-PROD-PROJECT-REF", "YOUR-PROJECT")
+
+
+def is_placeholder_gateway_url(url: str) -> bool:
+    """Returns True when agent_gateway_url is blank or still an unedited template placeholder."""
+    cleaned = str(url or "").strip()
+    if not cleaned:
+        return True
+    upper = cleaned.upper()
+    return any(marker in upper for marker in _PLACEHOLDER_MARKERS)
+
+
+def derive_pair_device_url(gateway_url: str, configured_pair_url: str = "") -> str:
+    """Derives the `pair-device` Edge Function URL from the configured backend URL."""
+    explicit = str(configured_pair_url or "").strip().rstrip("/")
+    if explicit:
+        return explicit
+    gw = str(gateway_url or "").strip().rstrip("/")
+    if not gw or is_placeholder_gateway_url(gw):
+        return ""
+    if gw.endswith("/functions/v1/agent-gateway"):
+        return gw[: -len("/agent-gateway")] + "/pair-device"
+    if "/functions/v1/" in gw:
+        return gw.split("/functions/v1/", 1)[0] + "/functions/v1/pair-device"
+    return gw + "/functions/v1/pair-device"
+
+
+def load_public_backend_defaults() -> dict[str, str]:
+    """
+    Loads OPTIONAL non-secret backend locator defaults bundled at build time
+    (Supabase project URL and publishable/anon key ONLY).
+    Refuses any secret key prefix (`sb_secret_`, JWT service_role) defensively.
+    """
+    candidates: list[Path] = []
+    if getattr(sys, "frozen", False):
+        exe_dir = Path(sys.executable).resolve().parent
+        candidates.append(exe_dir / "_internal" / "configs" / "public_backend.json")
+        candidates.append(exe_dir / "configs" / "public_backend.json")
+    else:
+        repo_cfg = Path(__file__).resolve().parent.parent / "configs" / "public_backend.json"
+        candidates.append(repo_cfg)
+
+    for path in candidates:
+        if not path.exists() or not path.is_file():
+            continue
+        try:
+            raw = json.loads(path.read_text(encoding="utf-8-sig"))
+        except Exception:
+            continue
+        if not isinstance(raw, dict):
+            continue
+        supa_url = str(raw.get("supabase_url", "")).strip().rstrip("/")
+        gw_url = str(raw.get("agent_gateway_url", "")).strip().rstrip("/")
+        pair_url = str(raw.get("pair_device_url", "")).strip().rstrip("/")
+        pub_key = str(raw.get("supabase_publishable_key", "")).strip()
+
+        # Defense-in-depth: NEVER load a secret/service_role key even if misplaced
+        if pub_key.startswith("sb_secret_") or pub_key.lower().startswith("eyj"):
+            pub_key = ""
+
+        if supa_url and not gw_url:
+            gw_url = f"{supa_url}/functions/v1/agent-gateway"
+        if supa_url and not pair_url:
+            pair_url = f"{supa_url}/functions/v1/pair-device"
+
+        return {
+            "supabase_url": supa_url,
+            "agent_gateway_url": gw_url,
+            "pair_device_url": pair_url,
+            "supabase_publishable_key": pub_key,
+        }
+    return {}
+
 WINDOWS_SUMATRA_CANDIDATES = (
     r"C:\Program Files\SumatraPDF\SumatraPDF.exe",
     r"C:\Program Files (x86)\SumatraPDF\SumatraPDF.exe",
@@ -100,6 +173,8 @@ class AgentConfig:
     max_pdf_bytes: int = 25 * 1024 * 1024
     credential_service: str = "AgentOneXeroxPrintAgent"
     credential_account: str = "default_agent"
+    pair_device_url: str = ""
+    supabase_publishable_key: str = ""
 
     @property
     def base_dir(self) -> Path:
@@ -151,8 +226,24 @@ def load_config(config_path: Path = DEFAULT_CONFIG_PATH) -> AgentConfig:
     raw_sumatra = str(raw.get("sumatra_pdf_path", "")).strip()
     resolved_sumatra = find_sumatra_pdf(raw_sumatra) or raw_sumatra
 
+    defaults = load_public_backend_defaults()
+    resolved_gateway = url.rstrip("/")
+    if is_placeholder_gateway_url(resolved_gateway) and defaults.get("agent_gateway_url"):
+        resolved_gateway = defaults["agent_gateway_url"].rstrip("/")
+
+    raw_pair_url = str(raw.get("pair_device_url", "")).strip()
+    resolved_pair_url = derive_pair_device_url(
+        resolved_gateway,
+        raw_pair_url or defaults.get("pair_device_url", ""),
+    )
+
+    raw_pub_key = str(raw.get("supabase_publishable_key", "")).strip()
+    if raw_pub_key.startswith("sb_secret_") or raw_pub_key.lower().startswith("eyj"):
+        raw_pub_key = ""
+    resolved_pub_key = raw_pub_key or defaults.get("supabase_publishable_key", "")
+
     return AgentConfig(
-        agent_gateway_url=url.rstrip("/"),
+        agent_gateway_url=resolved_gateway,
         printer_name=str(raw.get("printer_name", "")).strip(),
         sumatra_pdf_path=resolved_sumatra,
         libreoffice_path=str(raw.get("libreoffice_path", "")).strip(),
@@ -172,6 +263,8 @@ def load_config(config_path: Path = DEFAULT_CONFIG_PATH) -> AgentConfig:
         max_pdf_bytes=int(raw.get("max_pdf_bytes", 25 * 1024 * 1024)),
         credential_service=str(raw.get("credential_service", "AgentOneXeroxPrintAgent")),
         credential_account=str(raw.get("credential_account", "default_agent")),
+        pair_device_url=resolved_pair_url,
+        supabase_publishable_key=resolved_pub_key,
     )
 
 
@@ -210,9 +303,17 @@ def load_agent_token(config: AgentConfig) -> str:
     if not token:
         raise RuntimeError(
             "No Agent One device token found in Windows Credential Manager. "
-            "Run: AgentOne set-token (or python -m agent_one.cli set-token)"
+            "Pair this PC using the First-Time Setup screen or run: AgentOne pair"
         )
     return token.strip()
+
+
+def has_agent_token(config: AgentConfig) -> bool:
+    """Returns True when a device credential exists (never returns or logs its value)."""
+    try:
+        return bool(load_agent_token(config))
+    except Exception:
+        return False
 
 
 def require_windows() -> None:
